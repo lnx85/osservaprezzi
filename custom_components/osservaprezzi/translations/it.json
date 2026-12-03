@@ -66,7 +66,11 @@
             "init": {
                 "title": "Opzioni",
                 "data": {
-                    "scan_interval": "Intervallo di aggiornamento"
+                    "scan_interval": "Intervallo di aggiornamento",
+                    "tracked_fuels": "Carburanti da seguire"
+                },
+                "data_description": {
+                    "tracked_fuels": "Se non ne scegli nessuno, vengono seguiti tutti. I sensori dei carburanti esclusi vengono rimossi."
                 }
             }
         }
@@ -94,6 +98,11 @@
             "fuel_price_served": {
                 "name": "{fuel} (Servito)"
             }
+        },
+        "button": {
+            "refresh": {
+                "name": "Aggiorna prezzi"
+            }
         }
     },
     "exceptions": {
@@ -102,6 +111,9 @@
         },
         "station_not_found": {
             "message": "Stazione non trovata."
+        },
+        "refresh_failed": {
+            "message": "Aggiornamento non riuscito: il servizio Osservaprezzi non ha risposto."
         }
     }
 }

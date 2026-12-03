@@ -66,7 +66,11 @@
             "init": {
                 "title": "Options",
                 "data": {
-                    "scan_interval": "Update interval"
+                    "scan_interval": "Update interval",
+                    "tracked_fuels": "Fuels to track"
+                },
+                "data_description": {
+                    "tracked_fuels": "If you choose none, all are tracked. The sensors of the other fuels are removed."
                 }
             }
         }
@@ -94,6 +98,11 @@
             "fuel_price_served": {
                 "name": "{fuel} (Served)"
             }
+        },
+        "button": {
+            "refresh": {
+                "name": "Refresh prices"
+            }
         }
     },
     "exceptions": {
@@ -102,6 +111,9 @@
         },
         "station_not_found": {
             "message": "Station not found."
+        },
+        "refresh_failed": {
+            "message": "The update failed: the Osservaprezzi service did not respond."
         }
     }
 }

@@ -34,6 +34,7 @@ from osservaprezzi.models import GPSCoordinates, Station
 from .const import (
     CONF_FUEL_TYPE,
     CONF_STATION_ID,
+    CONF_TRACKED_FUELS,
     DEFAULT_RADIUS,
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
@@ -298,32 +299,51 @@ class OsservaprezziConfigFlow(ConfigFlow, domain=DOMAIN):
 class OsservaprezziOptionsFlow(OptionsFlowWithReload):
     """Change the options of a station."""
 
-    # Choose how often to update the prices
+    # Choose how often to update the prices and which fuels to track
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         if user_input is not None:
             return self.async_create_entry(
-                data={CONF_SCAN_INTERVAL: int(user_input[CONF_SCAN_INTERVAL])}
-            )
-        current = self.config_entry.options.get(
-            CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL
-        )
-        return self.async_show_form(
-            step_id="init",
-            data_schema=vol.Schema(
-                {
-                    vol.Required(
-                        CONF_SCAN_INTERVAL, default=current
-                    ): selector.NumberSelector(
-                        selector.NumberSelectorConfig(
-                            min=MIN_SCAN_INTERVAL,
-                            max=MAX_SCAN_INTERVAL,
-                            step=1,
-                            unit_of_measurement="min",
-                            mode=selector.NumberSelectorMode.BOX,
-                        )
-                    )
+                data={
+                    CONF_SCAN_INTERVAL: int(user_input[CONF_SCAN_INTERVAL]),
+                    CONF_TRACKED_FUELS: user_input.get(CONF_TRACKED_FUELS, []),
                 }
+            )
+        options = self.config_entry.options
+        tracked = options.get(CONF_TRACKED_FUELS, [])
+        schema: dict[vol.Marker, Any] = {
+            vol.Required(
+                CONF_SCAN_INTERVAL,
+                default=options.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL),
+            ): selector.NumberSelector(
+                selector.NumberSelectorConfig(
+                    min=MIN_SCAN_INTERVAL,
+                    max=MAX_SCAN_INTERVAL,
+                    step=1,
+                    unit_of_measurement="min",
+                    mode=selector.NumberSelectorMode.BOX,
+                )
             ),
-        )
+            vol.Optional(CONF_TRACKED_FUELS, default=tracked): selector.SelectSelector(
+                selector.SelectSelectorConfig(
+                    options=self._fuel_options(tracked),
+                    multiple=True,
+                    mode=selector.SelectSelectorMode.DROPDOWN,
+                )
+            ),
+        }
+        return self.async_show_form(step_id="init", data_schema=vol.Schema(schema))
+
+    # Return the fuels of the station, plus the chosen ones it no longer sells
+    def _fuel_options(self, tracked: list[str]) -> list[selector.SelectOptionDict]:
+        labels = {key: key for key in tracked}
+        coordinator = getattr(self.config_entry, "runtime_data", None)
+        if coordinator is not None and coordinator.data is not None:
+            for key, fuel in fuels_by_key(coordinator.data).items():
+                mode = "Self" if fuel.is_self else "Servito"
+                labels[key] = f"{fuel.name} ({mode})"
+        return [
+            selector.SelectOptionDict(value=key, label=label)
+            for key, label in sorted(labels.items(), key=lambda item: item[1])
+        ]

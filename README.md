@@ -47,6 +47,7 @@ Before saving you can change the name of the station. Repeat these steps for eac
 | Option | Meaning | Default |
 |---|---|---|
 | Update interval | Minutes between two updates, from 15 to 1440 | 60 |
+| Fuels to track | Fuels that get a sensor; the sensors of the others are removed | all |
 
 ## Entities
 
@@ -58,10 +59,25 @@ Each station is a device with these entities:
 | Address | Address; attributes include brand, company, phone, website and services |
 | Today's opening hours | Opening hours of the day; attributes hold the whole week |
 | Logo | Image with the brand logo |
+| Refresh prices | Button that updates the prices now |
 
 - If a station starts selling a new fuel, its sensor is added automatically. If it stops selling a fuel, the sensor becomes unavailable.
+- If the service does not respond, the last prices are kept for up to 7 days, even after a restart.
 - Many stations do not publish their opening hours: the sensor is then unknown.
 - The coordinates are available only for stations added through a zone or the map.
+
+### Price history
+
+The price sensors also have these attributes. The history starts when the station is added, so the 30-day values need some time to become meaningful.
+
+| Attribute | Content |
+|---|---|
+| `previous_price`, `price_delta` | Price before the last change, and the difference |
+| `price_direction` | `up` or `down` |
+| `price_changed_at` | When the integration noticed the change |
+| `min_30d`, `max_30d`, `avg_30d` | Lowest, highest and average price in the last 30 days |
+| `price_is_stale` | The station reported the price more than 7 days ago |
+| `from_cache` | The service does not respond and this is the last known price |
 
 ## Dashboard card
 
@@ -76,6 +92,7 @@ fuels:
 show_logo: true
 show_name: true
 show_address: true
+show_trend: true
 ```
 
 | Option | Meaning | Default |
@@ -85,6 +102,7 @@ show_address: true
 | `show_logo` | Show the logo | `true` |
 | `show_name` | Show the name | `true` |
 | `show_address` | Show the address | `true` |
+| `show_trend` | Show an arrow for the last price change and a clock for old prices | `true` |
 
 ## Development
 
