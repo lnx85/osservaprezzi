@@ -111,11 +111,15 @@ async def test_options(hass, client, entry):
     assert await hass.config_entries.async_setup(entry.entry_id)
     result = await hass.config_entries.options.async_init(entry.entry_id)
     result = await hass.config_entries.options.async_configure(
-        result["flow_id"], {"scan_interval": 30}
+        result["flow_id"], {"scan_interval": 30, "tracked_fuels": ["1_self"]}
     )
     await hass.async_block_till_done()
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert entry.runtime_data.update_interval.total_seconds() == 1800
+    assert list(entry.runtime_data.fuels) == ["1_self"]
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    options = result["data_schema"].schema["tracked_fuels"].config["options"]
+    assert {"value": "1_served", "label": "Benzina (Servito)"} in options
 
 
 async def test_map(hass, client):

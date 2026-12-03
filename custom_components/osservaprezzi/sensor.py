@@ -19,10 +19,10 @@ from homeassistant.util import dt as dt_util
 
 from osservaprezzi.models import Fuel
 
-from .const import FUELS_BY_WEIGHT
+from .const import STALE_PERIOD
 from .coordinator import OsservaprezziConfigEntry, OsservaprezziCoordinator
 from .entity import OsservaprezziEntity
-from .helpers import describe_hours, fuels_by_key
+from .helpers import describe_hours, fuel_unit
 
 PARALLEL_UPDATES = 0
 
@@ -39,7 +39,7 @@ async def async_setup_entry(
     # Add the sensors of the new fuels
     @callback
     def add_new_fuels() -> None:
-        fuels = fuels_by_key(coordinator.data)
+        fuels = coordinator.fuels
         new = [key for key in fuels if key not in known]
         known.update(new)
         if new:
@@ -57,6 +57,9 @@ class FuelPriceSensor(OsservaprezziEntity, SensorEntity):
 
     _attr_state_class = SensorStateClass.MEASUREMENT
     _attr_suggested_display_precision = 3
+    _unrecorded_attributes = frozenset(
+        {"from_cache", "min_30d", "max_30d", "avg_30d", "price_is_stale"}
+    )
 
     # Initialize the sensor
     def __init__(
@@ -68,13 +71,11 @@ class FuelPriceSensor(OsservaprezziEntity, SensorEntity):
             "fuel_price_self" if fuel.is_self else "fuel_price_served"
         )
         self._attr_translation_placeholders = {"fuel": fuel.name}
-        self._attr_native_unit_of_measurement = (
-            "€/kg" if fuel.fuel_id in FUELS_BY_WEIGHT else "€/L"
-        )
+        self._attr_native_unit_of_measurement = fuel_unit(fuel)
 
     @property
     def _fuel(self) -> Fuel | None:
-        return fuels_by_key(self.coordinator.data).get(self._key)
+        return self.coordinator.fuels.get(self._key)
 
     @property
     def available(self) -> bool:
@@ -88,13 +89,32 @@ class FuelPriceSensor(OsservaprezziEntity, SensorEntity):
     def extra_state_attributes(self) -> dict[str, Any]:
         if (fuel := self._fuel) is None:
             return {}
-        return {
+        date = fuel.insert_date or fuel.validity_date
+        attributes = {
             "fuel_id": fuel.fuel_id,
             "fuel_name": fuel.name,
             "is_self": fuel.is_self,
             "insert_date": fuel.insert_date,
             "validity_date": fuel.validity_date,
+            "price_is_stale": date is not None
+            and dt_util.utcnow() - date > STALE_PERIOD,
+            "from_cache": self.coordinator.from_cache,
         }
+        if stats := self.coordinator.storage.stats(self._key):
+            attributes |= {
+                "min_30d": stats.minimum,
+                "max_30d": stats.maximum,
+                "avg_30d": stats.average,
+            }
+            if stats.previous is not None:
+                delta = round(fuel.price - stats.previous, 3)
+                attributes |= {
+                    "previous_price": stats.previous,
+                    "price_delta": delta,
+                    "price_direction": "up" if delta > 0 else "down",
+                    "price_changed_at": stats.changed_at,
+                }
+        return attributes
 
 
 class AddressSensor(OsservaprezziEntity, SensorEntity):

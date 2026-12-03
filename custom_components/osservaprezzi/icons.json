@@ -1,10 +1,23 @@
 {
     "entity": {
         "sensor": {
-            "address": {"default": "mdi:map-marker"},
-            "opening_hours": {"default": "mdi:clock-outline"},
-            "fuel_price_self": {"default": "mdi:gas-station"},
-            "fuel_price_served": {"default": "mdi:gas-station"}
+            "address": {
+                "default": "mdi:map-marker"
+            },
+            "opening_hours": {
+                "default": "mdi:clock-outline"
+            },
+            "fuel_price_self": {
+                "default": "mdi:gas-station"
+            },
+            "fuel_price_served": {
+                "default": "mdi:gas-station"
+            }
+        },
+        "button": {
+            "refresh": {
+                "default": "mdi:refresh"
+            }
         }
     }
 }

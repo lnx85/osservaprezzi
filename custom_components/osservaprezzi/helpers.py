@@ -6,6 +6,10 @@ import re
 
 from osservaprezzi.models import Fuel, OpeningHours, Station
 
+from .const import FUELS_BY_WEIGHT
+
+WEIGHT_NAMES = re.compile(r"metano|\b(l-gnc|gnc|gnl|lng|cng)\b", re.IGNORECASE)
+
 
 # Make brand names comparable: endpoints write them differently
 def normalize_brand(brand: str | None) -> str:
@@ -15,6 +19,12 @@ def normalize_brand(brand: str | None) -> str:
 # Return the key that identifies a fuel within a station
 def fuel_key(fuel: Fuel) -> str:
     return f"{fuel.fuel_id}_{'self' if fuel.is_self else 'served'}"
+
+
+# Return the unit of a price: gases are sold by weight
+def fuel_unit(fuel: Fuel) -> str:
+    by_weight = fuel.fuel_id in FUELS_BY_WEIGHT or WEIGHT_NAMES.search(fuel.name)
+    return "€/kg" if by_weight else "€/L"
 
 
 # Index the fuels of a station by key, keeping the most recent price

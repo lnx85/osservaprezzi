@@ -1,6 +1,7 @@
 const DOMAIN = 'osservaprezzi';
 const CARD = 'osservaprezzi-card';
 const EDITOR = 'osservaprezzi-card-editor';
+const DEFAULTS = {show_logo: true, show_name: true, show_address: true, show_trend: true};
 const FUEL_KEYS = new Set(['fuel_price_self', 'fuel_price_served']);
 
 const TEXTS = {
@@ -10,6 +11,10 @@ const TEXTS = {
     show_logo: 'Show the logo',
     show_name: 'Show the name',
     show_address: 'Show the address',
+    show_trend: 'Show price changes and old prices',
+    up: 'Price up',
+    down: 'Price down',
+    stale: 'Price older than 7 days',
     missing: 'Choose a station in the card options',
     not_found: 'Station not found',
     no_fuels: 'No fuel available',
@@ -23,6 +28,10 @@ const TEXTS = {
     show_logo: 'Mostra il logo',
     show_name: 'Mostra il nome',
     show_address: "Mostra l'indirizzo",
+    show_trend: 'Mostra variazioni e prezzi vecchi',
+    up: 'Prezzo salito',
+    down: 'Prezzo sceso',
+    stale: 'Prezzo più vecchio di 7 giorni',
     missing: 'Scegli una stazione nelle opzioni della card',
     not_found: 'Stazione non trovata',
     no_fuels: 'Nessun carburante disponibile',
@@ -68,7 +77,7 @@ class OsservaprezziCard extends HTMLElement {
   // Return the default options
   static getStubConfig(hass) {
     const entity = Object.values(hass?.entities || {}).find((item) => item.platform === DOMAIN && item.device_id);
-    return {device: entity?.device_id || '', show_logo: true, show_name: true, show_address: true};
+    return {device: entity?.device_id || '', ...DEFAULTS};
   }
 
   // Receive the options
@@ -76,7 +85,7 @@ class OsservaprezziCard extends HTMLElement {
     if (config.fuels !== undefined && !Array.isArray(config.fuels)) {
       throw new Error('"fuels" must be a list of entities');
     }
-    this._config = {show_logo: true, show_name: true, show_address: true, ...config};
+    this._config = {...DEFAULTS, ...config};
     this._signature = undefined;
     this._render();
   }
@@ -130,6 +139,34 @@ class OsservaprezziCard extends HTMLElement {
     return `${price} ${state.attributes.unit_of_measurement || '€'}`;
   }
 
+  // Return the last change of a price and whether it is old
+  _trend(id) {
+    const state = this._hass.states[id];
+    if (!this._config.show_trend || !hasValue(state)) {
+      return {};
+    }
+    const {price_direction: direction, price_delta: delta, price_changed_at: date, price_is_stale: stale} = state.attributes;
+    const trend = {stale: stale ? translate(this._hass, 'stale') : undefined};
+    if (direction === 'up' || direction === 'down') {
+      const language = this._hass.locale?.language;
+      const amount = Number(delta).toLocaleString(language, {minimumFractionDigits: 3, maximumFractionDigits: 3, signDisplay: 'always'});
+      const day = new Date(date).toLocaleDateString(language);
+      trend.direction = direction;
+      trend.change = `${translate(this._hass, direction)}: ${amount} € (${day})`;
+    }
+    return trend;
+  }
+
+  // Create an icon with a description
+  _icon(className, icon, description) {
+    const element = this._element('ha-icon', className);
+    element.setAttribute('icon', icon);
+    element.setAttribute('role', 'img');
+    element.setAttribute('aria-label', description);
+    element.title = description;
+    return element;
+  }
+
   // Open the details of an entity
   _moreInfo(entityId) {
     this.dispatchEvent(new CustomEvent('hass-more-info', {bubbles: true, composed: true, detail: {entityId}}));
@@ -153,7 +190,7 @@ class OsservaprezziCard extends HTMLElement {
       name: this._config.show_name ? station.name_by_user || station.name : undefined,
       address: this._config.show_address && hasValue(addressState) ? addressState.state : undefined,
       addressId: address,
-      fuels: this._fuelIds().map((id) => ({id, label: this._fuelLabel(id), price: this._price(id)})),
+      fuels: this._fuelIds().map((id) => ({id, label: this._fuelLabel(id), price: this._price(id), ...this._trend(id)})),
       empty: translate(this._hass, 'no_fuels'),
     };
   }
@@ -231,7 +268,15 @@ class OsservaprezziCard extends HTMLElement {
     }
     view.fuels.forEach((fuel) => {
       const row = this._element('div', 'fuel');
-      row.append(this._element('span', 'label', fuel.label), this._element('span', 'price', fuel.price));
+      const value = this._element('span', 'value');
+      if (fuel.stale) {
+        value.append(this._icon('stale', 'mdi:clock-alert-outline', fuel.stale));
+      }
+      if (fuel.direction) {
+        value.append(this._icon(fuel.direction, `mdi:arrow-${fuel.direction}`, fuel.change));
+      }
+      value.append(this._element('span', 'price', fuel.price));
+      row.append(this._element('span', 'label', fuel.label), value);
       this._clickable(row, fuel.id);
       card.append(row);
     });
@@ -281,6 +326,23 @@ const STYLE = `
   .fuel:first-child {
     border-top: none;
   }
+  .value {
+    align-items: center;
+    display: flex;
+    gap: 4px;
+  }
+  .value ha-icon {
+    --mdc-icon-size: 18px;
+  }
+  .up {
+    color: var(--error-color);
+  }
+  .down {
+    color: var(--success-color);
+  }
+  .stale {
+    color: var(--warning-color);
+  }
   .price {
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
@@ -311,7 +373,7 @@ class OsservaprezziCardEditor extends HTMLElement {
     if (fuels.length) {
       schema.push({name: 'fuels', selector: {entity: {multiple: true, include_entities: fuels}}});
     }
-    ['show_logo', 'show_name', 'show_address'].forEach((name) => schema.push({name, selector: {boolean: {}}}));
+    Object.keys(DEFAULTS).forEach((name) => schema.push({name, selector: {boolean: {}}}));
     return schema;
   }
 
@@ -347,7 +409,7 @@ class OsservaprezziCardEditor extends HTMLElement {
       this._form.schema = schema;
     }
     this._form.hass = this._hass;
-    this._form.data = {show_logo: true, show_name: true, show_address: true, ...this._config};
+    this._form.data = {...DEFAULTS, ...this._config};
   }
 }
 
