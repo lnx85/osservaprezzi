@@ -1,7 +1,7 @@
 const DOMAIN = 'osservaprezzi';
 const CARD = 'osservaprezzi-card';
 const EDITOR = 'osservaprezzi-card-editor';
-const FUEL_KEYS = ['fuel_price_self', 'fuel_price_served'];
+const FUEL_KEYS = new Set(['fuel_price_self', 'fuel_price_served']);
 
 const TEXTS = {
   en: {
@@ -44,7 +44,7 @@ function stationEntities(hass, device) {
   return {
     logo: entities.find((entity) => entity.entity_id.startsWith('image.'))?.entity_id,
     address: entities.find((entity) => entity.translation_key === 'address')?.entity_id,
-    fuels: entities.filter((entity) => FUEL_KEYS.includes(entity.translation_key)).map((entity) => entity.entity_id).sort(),
+    fuels: entities.filter((entity) => FUEL_KEYS.has(entity.translation_key)).map((entity) => entity.entity_id).sort((a, b) => a.localeCompare(b)),
   };
 }
 
