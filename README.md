@@ -34,9 +34,10 @@ Copy the `custom_components/osservaprezzi` folder into the `custom_components` f
 
 [![Add Integration to your Home Assistant instance.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=osservaprezzi)
 
-Go to Settings / Devices & services, press "Add integration" and choose "Osservaprezzi Carburanti". There are two ways to find a station:
+Go to Settings / Devices & services, press "Add integration" and choose "Osservaprezzi Carburanti". There are three ways to find a station:
 
 - **Search near a zone**: choose a zone, a radius of up to 10 km and, if you want, a fuel. Then pick a station from the list, sorted by distance.
+- **Search on the map**: choose a point and a radius of up to 10 km. From Home Assistant 2026.12 the map also has an address search, which sends the address to OpenStreetMap.
 - **Enter the station ID**: use the number that identifies the station on Osservaprezzi Carburanti.
 
 Before saving you can change the name of the station. Repeat these steps for each station you want to add.
@@ -60,7 +61,7 @@ Each station is a device with these entities:
 
 - If a station starts selling a new fuel, its sensor is added automatically. If it stops selling a fuel, the sensor becomes unavailable.
 - Many stations do not publish their opening hours: the sensor is then unknown.
-- The coordinates are available only for stations added through a zone.
+- The coordinates are available only for stations added through a zone or the map.
 
 ## Dashboard card
 

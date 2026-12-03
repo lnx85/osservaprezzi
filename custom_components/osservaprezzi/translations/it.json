@@ -6,6 +6,7 @@
                 "description": "Come vuoi trovare la stazione?",
                 "menu_options": {
                     "zone": "Cerca vicino a una zona",
+                    "map": "Cerca sulla mappa",
                     "identifier": "Inserisci l'ID della stazione"
                 }
             },
@@ -23,6 +24,14 @@
                 "data": {
                     "zone": "Zona",
                     "radius": "Raggio",
+                    "fuel_type": "Carburante"
+                }
+            },
+            "map": {
+                "title": "Cerca sulla mappa",
+                "description": "Scegli un punto e il raggio della ricerca (massimo {max_radius} metri). Da Home Assistant 2026.12 puoi anche cercare un indirizzo.",
+                "data": {
+                    "location": "Posizione",
                     "fuel_type": "Carburante"
                 }
             },
@@ -45,7 +54,8 @@
             "cannot_connect": "Impossibile contattare il servizio Osservaprezzi.",
             "station_not_found": "Stazione non trovata.",
             "no_stations": "Nessuna stazione nuova trovata: prova con un raggio maggiore o un altro carburante.",
-            "zone_not_found": "Zona non trovata."
+            "zone_not_found": "Zona non trovata.",
+            "invalid_radius": "Il raggio deve essere maggiore di zero e non superare 10 km."
         },
         "abort": {
             "already_configured": "La stazione è già stata aggiunta."

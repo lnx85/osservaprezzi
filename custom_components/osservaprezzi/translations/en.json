@@ -6,6 +6,7 @@
                 "description": "How do you want to find the station?",
                 "menu_options": {
                     "zone": "Search near a zone",
+                    "map": "Search on the map",
                     "identifier": "Enter the station ID"
                 }
             },
@@ -23,6 +24,14 @@
                 "data": {
                     "zone": "Zone",
                     "radius": "Radius",
+                    "fuel_type": "Fuel"
+                }
+            },
+            "map": {
+                "title": "Search on the map",
+                "description": "Choose a point and the search radius (up to {max_radius} metres). From Home Assistant 2026.12 you can also search for an address.",
+                "data": {
+                    "location": "Location",
                     "fuel_type": "Fuel"
                 }
             },
@@ -45,7 +54,8 @@
             "cannot_connect": "Unable to reach the Osservaprezzi service.",
             "station_not_found": "Station not found.",
             "no_stations": "No new stations found: try a larger radius or another fuel.",
-            "zone_not_found": "Zone not found."
+            "zone_not_found": "Zone not found.",
+            "invalid_radius": "The radius must be greater than zero and no more than 10 km."
         },
         "abort": {
             "already_configured": "The station has already been added."
