@@ -104,6 +104,8 @@ ln -s ../custom_components config/custom_components
 .venv/bin/python -m homeassistant -c config
 ```
 
+Work on the `dev` branch, or on a branch created from it, and open a pull request. The `main` branch accepts changes only through pull requests that pass all the checks.
+
 ## Thanks
 
 My heartfelt thanks to:
