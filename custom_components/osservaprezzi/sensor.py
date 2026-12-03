@@ -1,0 +1,176 @@
+"""Price and detail sensors."""
+
+from __future__ import annotations
+
+from datetime import datetime
+from typing import Any
+
+from homeassistant.components.sensor import SensorEntity, SensorStateClass
+from homeassistant.const import (
+    ATTR_LATITUDE,
+    ATTR_LONGITUDE,
+    CONF_LATITUDE,
+    CONF_LONGITUDE,
+)
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.helpers.event import async_track_time_change
+from homeassistant.util import dt as dt_util
+
+from osservaprezzi.models import Fuel
+
+from .const import FUELS_BY_WEIGHT
+from .coordinator import OsservaprezziConfigEntry, OsservaprezziCoordinator
+from .entity import OsservaprezziEntity
+from .helpers import describe_hours, fuels_by_key
+
+PARALLEL_UPDATES = 0
+
+
+# Add the sensors, including the fuels that appear later
+async def async_setup_entry(
+    hass: HomeAssistant,
+    entry: OsservaprezziConfigEntry,
+    async_add_entities: AddConfigEntryEntitiesCallback,
+) -> None:
+    coordinator = entry.runtime_data
+    known: set[str] = set()
+
+    # Add the sensors of the new fuels
+    @callback
+    def add_new_fuels() -> None:
+        fuels = fuels_by_key(coordinator.data)
+        new = [key for key in fuels if key not in known]
+        known.update(new)
+        if new:
+            async_add_entities(
+                FuelPriceSensor(coordinator, key, fuels[key]) for key in new
+            )
+
+    async_add_entities([AddressSensor(coordinator), OpeningHoursSensor(coordinator)])
+    add_new_fuels()
+    entry.async_on_unload(coordinator.async_add_listener(add_new_fuels))
+
+
+class FuelPriceSensor(OsservaprezziEntity, SensorEntity):
+    """Price of a fuel."""
+
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_suggested_display_precision = 3
+
+    # Initialize the sensor
+    def __init__(
+        self, coordinator: OsservaprezziCoordinator, key: str, fuel: Fuel
+    ) -> None:
+        super().__init__(coordinator, key)
+        self._key = key
+        self._attr_translation_key = (
+            "fuel_price_self" if fuel.is_self else "fuel_price_served"
+        )
+        self._attr_translation_placeholders = {"fuel": fuel.name}
+        self._attr_native_unit_of_measurement = (
+            "€/kg" if fuel.fuel_id in FUELS_BY_WEIGHT else "€/L"
+        )
+
+    @property
+    def _fuel(self) -> Fuel | None:
+        return fuels_by_key(self.coordinator.data).get(self._key)
+
+    @property
+    def available(self) -> bool:
+        return super().available and self._fuel is not None
+
+    @property
+    def native_value(self) -> float | None:
+        return self._fuel.price if self._fuel else None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        if (fuel := self._fuel) is None:
+            return {}
+        return {
+            "fuel_id": fuel.fuel_id,
+            "fuel_name": fuel.name,
+            "is_self": fuel.is_self,
+            "insert_date": fuel.insert_date,
+            "validity_date": fuel.validity_date,
+        }
+
+
+class AddressSensor(OsservaprezziEntity, SensorEntity):
+    """Address and details of the station."""
+
+    _attr_translation_key = "address"
+
+    # Initialize the sensor
+    def __init__(self, coordinator: OsservaprezziCoordinator) -> None:
+        super().__init__(coordinator, "address")
+
+    @property
+    def native_value(self) -> str | None:
+        return (self.coordinator.data.address or "")[:255] or None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        station = self.coordinator.data
+        data = self.coordinator.config_entry.data
+        attributes = {
+            "station_id": station.id,
+            "station_name": station.name,
+            "brand": station.brand,
+            "company": station.company,
+            "phone": station.phone,
+            "email": station.email,
+            "website": station.website,
+            "services": [service.description for service in station.services or []],
+            ATTR_LATITUDE: data.get(CONF_LATITUDE),
+            ATTR_LONGITUDE: data.get(CONF_LONGITUDE),
+        }
+        return {key: value for key, value in attributes.items() if value}
+
+
+class OpeningHoursSensor(OsservaprezziEntity, SensorEntity):
+    """Opening hours of the current day."""
+
+    _attr_translation_key = "opening_hours"
+
+    # Initialize the sensor
+    def __init__(self, coordinator: OsservaprezziCoordinator) -> None:
+        super().__init__(coordinator, "opening_hours")
+
+    # Move to the new day at midnight
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+
+        # Write the state of the new day
+        @callback
+        def update_day(_now: datetime) -> None:
+            self.async_write_ha_state()
+
+        self.async_on_remove(
+            async_track_time_change(self.hass, update_day, hour=0, minute=0, second=0)
+        )
+
+    @property
+    def _week(self) -> dict[int, str | None]:
+        return {
+            hours.day: describe_hours(hours)
+            for hours in self.coordinator.data.opening_hours
+        }
+
+    @property
+    def native_value(self) -> str | None:
+        return self._week.get(dt_util.now().isoweekday())
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        days = (
+            "monday",
+            "tuesday",
+            "wednesday",
+            "thursday",
+            "friday",
+            "saturday",
+            "sunday",
+        )
+        return {day: self._week.get(number) for number, day in enumerate(days, 1)}

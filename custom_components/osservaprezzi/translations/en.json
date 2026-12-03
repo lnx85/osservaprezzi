@@ -1,0 +1,97 @@
+{
+    "config": {
+        "step": {
+            "user": {
+                "title": "Add a fuel station",
+                "description": "How do you want to find the station?",
+                "menu_options": {
+                    "zone": "Search near a zone",
+                    "identifier": "Enter the station ID"
+                }
+            },
+            "identifier": {
+                "title": "Enter the station ID",
+                "data": {
+                    "station_id": "Station ID"
+                },
+                "data_description": {
+                    "station_id": "The number that identifies the station on Osservaprezzi Carburanti."
+                }
+            },
+            "zone": {
+                "title": "Search near a zone",
+                "data": {
+                    "zone": "Zone",
+                    "radius": "Radius",
+                    "fuel_type": "Fuel"
+                }
+            },
+            "station": {
+                "title": "Choose the station",
+                "description": "Stations found: {count}. They are sorted by distance; the ones already added are hidden.",
+                "data": {
+                    "station_id": "Station"
+                }
+            },
+            "confirm": {
+                "title": "Confirm the station",
+                "description": "Brand: {brand}\n\nAddress: {address}\n\nFuels: {fuels}",
+                "data": {
+                    "name": "Name"
+                }
+            }
+        },
+        "error": {
+            "cannot_connect": "Unable to reach the Osservaprezzi service.",
+            "station_not_found": "Station not found.",
+            "no_stations": "No new stations found: try a larger radius or another fuel.",
+            "zone_not_found": "Zone not found."
+        },
+        "abort": {
+            "already_configured": "The station has already been added."
+        }
+    },
+    "options": {
+        "step": {
+            "init": {
+                "title": "Options",
+                "data": {
+                    "scan_interval": "Update interval"
+                }
+            }
+        }
+    },
+    "entity": {
+        "image": {
+            "logo": {
+                "name": "Logo"
+            }
+        },
+        "sensor": {
+            "address": {
+                "name": "Address"
+            },
+            "opening_hours": {
+                "name": "Today's opening hours",
+                "state": {
+                    "closed": "Closed",
+                    "open_24h": "Open 24 hours"
+                }
+            },
+            "fuel_price_self": {
+                "name": "{fuel} (Self)"
+            },
+            "fuel_price_served": {
+                "name": "{fuel} (Served)"
+            }
+        }
+    },
+    "exceptions": {
+        "cannot_connect": {
+            "message": "Unable to reach the Osservaprezzi service."
+        },
+        "station_not_found": {
+            "message": "Station not found."
+        }
+    }
+}

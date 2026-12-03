@@ -1,0 +1,115 @@
+# Osservaprezzi Carburanti for Home Assistant
+
+[![Reliability Rating](https://sonarcloud.io/api/project_badges/measure?project=lnx85_osservaprezzi&metric=reliability_rating)](https://sonarcloud.io/dashboard?id=lnx85_osservaprezzi) [![Security Rating](https://sonarcloud.io/api/project_badges/measure?project=lnx85_osservaprezzi&metric=security_rating)](https://sonarcloud.io/dashboard?id=lnx85_osservaprezzi) [![Maintainability Rating](https://sonarcloud.io/api/project_badges/measure?project=lnx85_osservaprezzi&metric=sqale_rating)](https://sonarcloud.io/dashboard?id=lnx85_osservaprezzi) [![Lines of Code](https://sonarcloud.io/api/project_badges/measure?project=lnx85_osservaprezzi&metric=ncloc)](https://sonarcloud.io/dashboard?id=lnx85_osservaprezzi) [![Coverage](https://sonarcloud.io/api/project_badges/measure?project=lnx85_osservaprezzi&metric=coverage)](https://sonarcloud.io/dashboard?id=lnx85_osservaprezzi)
+
+Please report any [issues](https://github.com/lnx85/osservaprezzi/issues) and feel free to raise [pull requests](https://github.com/lnx85/osservaprezzi/pulls).
+
+[![BuyMeCoffee](https://www.buymeacoffee.com/assets/img/custom_images/orange_img.png)](https://www.buymeacoffee.com/lnx85)
+
+This Home Assistant integration shows the fuel prices of Italian service stations. The data comes from [Osservaprezzi Carburanti](https://carburanti.mise.gov.it/ospzSearch/), through the [osservaprezzi](https://github.com/lnx85/osservaprezzi.py) library.
+
+It also includes a dashboard card:
+
+![Dashboard card](docs/images/card.png)
+
+## Installation
+
+[![hacs_badge](https://img.shields.io/badge/HACS-Custom-orange.svg?style=for-the-badge)](https://github.com/hacs/integration)
+
+You need Home Assistant 2026.8 or later.
+
+### HACS
+
+[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=lnx85&repository=osservaprezzi&category=integration)
+
+1. Click the button above, or add `https://github.com/lnx85/osservaprezzi` to HACS as a custom repository of type "Integration".
+2. Download the integration.
+3. Restart Home Assistant.
+
+### Manual
+
+Copy the `custom_components/osservaprezzi` folder into the `custom_components` folder of your Home Assistant configuration, then restart.
+
+## Configuration
+
+[![Add Integration to your Home Assistant instance.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=osservaprezzi)
+
+Go to Settings / Devices & services, press "Add integration" and choose "Osservaprezzi Carburanti". There are two ways to find a station:
+
+- **Search near a zone**: choose a zone, a radius of up to 10 km and, if you want, a fuel. Then pick a station from the list, sorted by distance.
+- **Enter the station ID**: use the number that identifies the station on Osservaprezzi Carburanti.
+
+Before saving you can change the name of the station. Repeat these steps for each station you want to add.
+
+### Options
+
+| Option | Meaning | Default |
+|---|---|---|
+| Update interval | Minutes between two updates, from 15 to 1440 | 60 |
+
+## Entities
+
+Each station is a device with these entities:
+
+| Entity | Content |
+|---|---|
+| One sensor per fuel | Price, separate for self-service and served; attributes include the date of the price |
+| Address | Address; attributes include brand, company, phone, website and services |
+| Today's opening hours | Opening hours of the day; attributes hold the whole week |
+| Logo | Image with the brand logo |
+
+- If a station starts selling a new fuel, its sensor is added automatically. If it stops selling a fuel, the sensor becomes unavailable.
+- Many stations do not publish their opening hours: the sensor is then unknown.
+- The coordinates are available only for stations added through a zone.
+
+## Dashboard card
+
+The "Osservaprezzi Carburanti" card is loaded together with the integration, so there is nothing else to install. You can set it up in the visual editor or in YAML:
+
+```yaml
+type: custom:osservaprezzi-card
+device: 0123456789abcdef0123456789abcdef
+fuels:
+  - sensor.my_station_benzina_self
+  - sensor.my_station_gasolio_self
+show_logo: true
+show_name: true
+show_address: true
+```
+
+| Option | Meaning | Default |
+|---|---|---|
+| `device` | ID of the station device | required |
+| `fuels` | Price sensors to show, in this order | all |
+| `show_logo` | Show the logo | `true` |
+| `show_name` | Show the name | `true` |
+| `show_address` | Show the address | `true` |
+
+## Development
+
+You need Python 3.14.
+
+```bash
+python3.14 -m venv .venv
+.venv/bin/pip install -r requirements.txt -r requirements-dev.txt
+.venv/bin/python -m pytest
+.venv/bin/isort . && .venv/bin/black .
+```
+
+To try the integration in a local Home Assistant, on port 8123:
+
+```bash
+mkdir -p config
+ln -s ../custom_components config/custom_components
+.venv/bin/python -m homeassistant -c config
+```
+
+## Thanks
+
+My heartfelt thanks to:
+
+- All the users who have given useful feedback and contributed code!
+
+## License
+
+Released under the [MIT license](LICENSE.md).

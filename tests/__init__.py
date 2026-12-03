@@ -1,0 +1,1 @@
+"""Osservaprezzi tests."""

@@ -1,0 +1,13 @@
+{
+    "domain": "osservaprezzi",
+    "name": "Osservaprezzi Carburanti",
+    "codeowners": ["@lnx85"],
+    "config_flow": true,
+    "dependencies": ["frontend", "http"],
+    "documentation": "https://github.com/lnx85/osservaprezzi",
+    "integration_type": "service",
+    "iot_class": "cloud_polling",
+    "issue_tracker": "https://github.com/lnx85/osservaprezzi/issues",
+    "requirements": ["osservaprezzi==0.1.8"],
+    "version": "0.2.0"
+}

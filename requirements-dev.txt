@@ -1,0 +1,7 @@
+black
+isort
+pytest-homeassistant-custom-component
+pytest
+pytest-asyncio
+pytest-cov
+home-assistant-frontend

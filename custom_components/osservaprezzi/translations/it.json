@@ -1,0 +1,97 @@
+{
+    "config": {
+        "step": {
+            "user": {
+                "title": "Aggiungi una stazione di servizio",
+                "description": "Come vuoi trovare la stazione?",
+                "menu_options": {
+                    "zone": "Cerca vicino a una zona",
+                    "identifier": "Inserisci l'ID della stazione"
+                }
+            },
+            "identifier": {
+                "title": "Inserisci l'ID della stazione",
+                "data": {
+                    "station_id": "ID della stazione"
+                },
+                "data_description": {
+                    "station_id": "Il numero che identifica la stazione su Osservaprezzi Carburanti."
+                }
+            },
+            "zone": {
+                "title": "Cerca vicino a una zona",
+                "data": {
+                    "zone": "Zona",
+                    "radius": "Raggio",
+                    "fuel_type": "Carburante"
+                }
+            },
+            "station": {
+                "title": "Scegli la stazione",
+                "description": "Stazioni trovate: {count}. Sono in ordine di distanza; quelle già aggiunte non compaiono.",
+                "data": {
+                    "station_id": "Stazione"
+                }
+            },
+            "confirm": {
+                "title": "Conferma la stazione",
+                "description": "Marchio: {brand}\n\nIndirizzo: {address}\n\nCarburanti: {fuels}",
+                "data": {
+                    "name": "Nome"
+                }
+            }
+        },
+        "error": {
+            "cannot_connect": "Impossibile contattare il servizio Osservaprezzi.",
+            "station_not_found": "Stazione non trovata.",
+            "no_stations": "Nessuna stazione nuova trovata: prova con un raggio maggiore o un altro carburante.",
+            "zone_not_found": "Zona non trovata."
+        },
+        "abort": {
+            "already_configured": "La stazione è già stata aggiunta."
+        }
+    },
+    "options": {
+        "step": {
+            "init": {
+                "title": "Opzioni",
+                "data": {
+                    "scan_interval": "Intervallo di aggiornamento"
+                }
+            }
+        }
+    },
+    "entity": {
+        "image": {
+            "logo": {
+                "name": "Logo"
+            }
+        },
+        "sensor": {
+            "address": {
+                "name": "Indirizzo"
+            },
+            "opening_hours": {
+                "name": "Orario di oggi",
+                "state": {
+                    "closed": "Chiuso",
+                    "open_24h": "Aperto 24 ore"
+                }
+            },
+            "fuel_price_self": {
+                "name": "{fuel} (Self)"
+            },
+            "fuel_price_served": {
+                "name": "{fuel} (Servito)"
+            }
+        }
+    },
+    "exceptions": {
+        "cannot_connect": {
+            "message": "Impossibile contattare il servizio Osservaprezzi."
+        },
+        "station_not_found": {
+            "message": "Stazione non trovata."
+        }
+    }
+}
