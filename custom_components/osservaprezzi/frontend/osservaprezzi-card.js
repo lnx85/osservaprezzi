@@ -166,7 +166,8 @@ class OsservaprezziCard extends HTMLElement {
       const day = (value) => value.toLocaleDateString(language, {weekday: 'short', timeZone: 'Europe/Rome'});
       const hour = date.toLocaleTimeString(language, {hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Rome'});
       const far = date.getTime() - Date.now() > 86400000 || day(date) !== day(new Date());
-      status += ` · ${translate(this._hass, isOpen ? 'closes' : 'opens')} ${far ? `${day(date)} ` : ''}${hour}`;
+      const moment = far ? `${day(date)} ${hour}` : hour;
+      status += ` · ${translate(this._hass, isOpen ? 'closes' : 'opens')} ${moment}`;
     }
     return {status, statusId: openId, isOpen};
   }
@@ -467,7 +468,7 @@ if (!customElements.get(CARD)) {
   window.customCards = window.customCards || [];
   window.customCards.push({
     type: CARD,
-    name: 'Osservaprezzi Carburanti',
+    name: 'Distributori Carburanti Italia',
     description: translate(undefined, 'description'),
     preview: true,
     documentationURL: 'https://github.com/lnx85/osservaprezzi',

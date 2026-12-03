@@ -76,6 +76,17 @@ def day_intervals(
     return intervals
 
 
+# Join the intervals that follow one another, such as two 24-hour days
+def join_intervals(intervals: list[Interval]) -> list[Interval]:
+    joined: list[Interval] = []
+    for start, end in sorted(intervals):
+        if joined and start <= joined[-1][1]:
+            joined[-1] = (joined[-1][0], max(end, joined[-1][1]))
+        else:
+            joined.append((start, end))
+    return joined
+
+
 # Return the opening status, where an unknown day hides what comes after it
 def opening_status(
     opening_hours: list[OpeningHours], now: datetime, zone: tzinfo
@@ -95,14 +106,7 @@ def opening_status(
         if offset >= 0:
             known_until = datetime.combine(day + timedelta(days=1), time(), zone)
 
-    # Join the intervals that follow one another, such as two 24-hour days
-    joined: list[Interval] = []
-    for start, end in sorted(intervals):
-        if joined and start <= joined[-1][1]:
-            joined[-1] = (joined[-1][0], max(end, joined[-1][1]))
-        else:
-            joined.append((start, end))
-
+    joined = join_intervals(intervals)
     changes = [moment for interval in joined for moment in interval]
     upcoming = [moment for moment in changes if now < moment < known_until]
     if any(start <= now < end for start, end in joined):

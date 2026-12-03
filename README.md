@@ -1,4 +1,4 @@
-# Osservaprezzi Carburanti for Home Assistant
+# Distributori Carburanti Italia for Home Assistant
 
 [![Reliability Rating](https://sonarcloud.io/api/project_badges/measure?project=lnx85_osservaprezzi&metric=reliability_rating)](https://sonarcloud.io/dashboard?id=lnx85_osservaprezzi) [![Security Rating](https://sonarcloud.io/api/project_badges/measure?project=lnx85_osservaprezzi&metric=security_rating)](https://sonarcloud.io/dashboard?id=lnx85_osservaprezzi) [![Maintainability Rating](https://sonarcloud.io/api/project_badges/measure?project=lnx85_osservaprezzi&metric=sqale_rating)](https://sonarcloud.io/dashboard?id=lnx85_osservaprezzi) [![Lines of Code](https://sonarcloud.io/api/project_badges/measure?project=lnx85_osservaprezzi&metric=ncloc)](https://sonarcloud.io/dashboard?id=lnx85_osservaprezzi) [![Coverage](https://sonarcloud.io/api/project_badges/measure?project=lnx85_osservaprezzi&metric=coverage)](https://sonarcloud.io/dashboard?id=lnx85_osservaprezzi)
 
@@ -18,9 +18,18 @@ It also includes a dashboard card:
 
 You need Home Assistant 2026.8 or later.
 
-### HACS
+### Marketplace or HACS
 
-[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=lnx85&repository=osservaprezzi&category=integration)
+Home Assistant 2026.11 and later include the Marketplace, which replaces HACS. The button opens the right one for your version.
+
+[![Open your Home Assistant instance and open a repository in the Marketplace or in HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=lnx85&repository=osservaprezzi&category=integration)
+
+With the Marketplace:
+
+1. Click the button above, or go to Settings / Marketplace, select "Add from link" and enter `https://github.com/lnx85/osservaprezzi`. Home Assistant asks you to connect a GitHub account.
+2. Select "Install": the setup starts without a restart.
+
+With HACS, on Home Assistant 2026.10 or earlier:
 
 1. Click the button above, or add `https://github.com/lnx85/osservaprezzi` to HACS as a custom repository of type "Integration".
 2. Download the integration.
@@ -34,7 +43,7 @@ Copy the `custom_components/osservaprezzi` folder into the `custom_components` f
 
 [![Add Integration to your Home Assistant instance.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=osservaprezzi)
 
-Go to Settings / Devices & services, press "Add integration" and choose "Osservaprezzi Carburanti". There are three ways to find a station:
+Go to Settings / Devices & services, press "Add integration" and choose "Distributori Carburanti Italia". There are three ways to find a station:
 
 - **Search near a zone**: choose a zone, a radius of up to 10 km and, if you want, a fuel. Then pick a station from the list, sorted by distance.
 - **Search on the map**: choose a point and a radius of up to 10 km. From Home Assistant 2026.12 the map also has an address search, which sends the address to OpenStreetMap.
@@ -86,7 +95,7 @@ The price sensors also have these attributes. The history starts when the statio
 
 ## Dashboard card
 
-The "Osservaprezzi Carburanti" card is loaded together with the integration, so there is nothing else to install. You can set it up in the visual editor or in YAML:
+The "Distributori Carburanti Italia" card is loaded together with the integration, so there is nothing else to install. You can set it up in the visual editor or in YAML:
 
 ```yaml
 type: custom:osservaprezzi-card

@@ -1,6 +1,7 @@
 {
     "domain": "osservaprezzi",
-    "name": "Osservaprezzi Carburanti",
+    "name": "Distributori Carburanti Italia",
+    "categories": ["local_services"],
     "codeowners": ["@lnx85"],
     "config_flow": true,
     "dependencies": ["frontend", "http"],
