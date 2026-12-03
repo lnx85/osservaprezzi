@@ -97,11 +97,52 @@
             },
             "fuel_price_served": {
                 "name": "{fuel} (Servito)"
+            },
+            "next_change": {
+                "name": "Prossimo cambio"
             }
         },
         "button": {
             "refresh": {
                 "name": "Aggiorna prezzi"
+            }
+        },
+        "binary_sensor": {
+            "open": {
+                "name": "Apertura"
+            },
+            "service_food": {
+                "name": "Bar e ristoro"
+            },
+            "service_workshop": {
+                "name": "Officina"
+            },
+            "service_parking": {
+                "name": "Sosta camper e tir"
+            },
+            "service_camper_dump": {
+                "name": "Scarico per camper"
+            },
+            "service_playground": {
+                "name": "Area bambini"
+            },
+            "service_atm": {
+                "name": "Bancomat"
+            },
+            "service_accessibility": {
+                "name": "Servizi per disabili"
+            },
+            "service_wifi": {
+                "name": "Wi-Fi"
+            },
+            "service_tires": {
+                "name": "Gommista"
+            },
+            "service_car_wash": {
+                "name": "Autolavaggio"
+            },
+            "service_ev_charging": {
+                "name": "Ricarica elettrica"
             }
         }
     },

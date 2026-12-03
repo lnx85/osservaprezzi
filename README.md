@@ -58,12 +58,17 @@ Each station is a device with these entities:
 | One sensor per fuel | Price, separate for self-service and served; attributes include the date of the price |
 | Address | Address; attributes include brand, company, phone, website and services |
 | Today's opening hours | Opening hours of the day; attributes hold the whole week |
+| Opening status | Open or closed now; only for stations that publish their hours |
+| Next change | When the station opens or closes next; only for stations that publish their hours |
+| One sensor per service | Services such as ATM or car wash; disabled by default |
 | Logo | Image with the brand logo |
 | Refresh prices | Button that updates the prices now |
 
 - If a station starts selling a new fuel, its sensor is added automatically. If it stops selling a fuel, the sensor becomes unavailable.
 - If the service does not respond, the last prices are kept for up to 7 days, even after a restart.
-- Many stations do not publish their opening hours: the sensor is then unknown.
+- Many stations do not publish their opening hours: today's opening hours are then unknown.
+- Opening hours are in Italian time. Public holidays are not taken into account.
+- If the `self_always_open` attribute of the opening status is true, the hours only concern the served pumps: self-service is always available.
 - The coordinates are available only for stations added through a zone or the map.
 
 ### Price history
@@ -92,6 +97,7 @@ fuels:
 show_logo: true
 show_name: true
 show_address: true
+show_status: true
 show_trend: true
 ```
 
@@ -102,6 +108,7 @@ show_trend: true
 | `show_logo` | Show the logo | `true` |
 | `show_name` | Show the name | `true` |
 | `show_address` | Show the address | `true` |
+| `show_status` | Show whether the station is open and when that changes | `true` |
 | `show_trend` | Show an arrow for the last price change and a clock for old prices | `true` |
 
 ## Development

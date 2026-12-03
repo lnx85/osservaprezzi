@@ -190,7 +190,15 @@ async def test_tracked_fuels(hass, client, entry):
     }
     assert keys == {
         f"11045_{key}"
-        for key in ("1_self", "address", "logo", "opening_hours", "refresh")
+        for key in (
+            "1_self",
+            "address",
+            "logo",
+            "next_change",
+            "open",
+            "opening_hours",
+            "refresh",
+        )
     }
 
 

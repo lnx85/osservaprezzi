@@ -97,11 +97,52 @@
             },
             "fuel_price_served": {
                 "name": "{fuel} (Served)"
+            },
+            "next_change": {
+                "name": "Next change"
             }
         },
         "button": {
             "refresh": {
                 "name": "Refresh prices"
+            }
+        },
+        "binary_sensor": {
+            "open": {
+                "name": "Opening status"
+            },
+            "service_food": {
+                "name": "Food and drinks"
+            },
+            "service_workshop": {
+                "name": "Workshop"
+            },
+            "service_parking": {
+                "name": "Camper and truck parking"
+            },
+            "service_camper_dump": {
+                "name": "Camper dump station"
+            },
+            "service_playground": {
+                "name": "Playground"
+            },
+            "service_atm": {
+                "name": "ATM"
+            },
+            "service_accessibility": {
+                "name": "Accessible facilities"
+            },
+            "service_wifi": {
+                "name": "Wi-Fi"
+            },
+            "service_tires": {
+                "name": "Tire service"
+            },
+            "service_car_wash": {
+                "name": "Car wash"
+            },
+            "service_ev_charging": {
+                "name": "EV charging"
             }
         }
     },
