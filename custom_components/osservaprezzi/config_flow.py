@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from math import ceil
 from typing import Any
 
 from homeassistant.config_entries import (
@@ -14,6 +15,7 @@ from homeassistant.const import (
     ATTR_LATITUDE,
     ATTR_LONGITUDE,
     CONF_LATITUDE,
+    CONF_LOCATION,
     CONF_LONGITUDE,
     CONF_NAME,
     CONF_RADIUS,
@@ -82,7 +84,9 @@ class OsservaprezziConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        return self.async_show_menu(step_id="user", menu_options=["zone", "identifier"])
+        return self.async_show_menu(
+            step_id="user", menu_options=["zone", "map", "identifier"]
+        )
 
     # Find the station by its ID
     async def async_step_identifier(
@@ -115,7 +119,17 @@ class OsservaprezziConfigFlow(ConfigFlow, domain=DOMAIN):
     ) -> ConfigFlowResult:
         errors: dict[str, str] = {}
         if user_input is not None:
-            error = await self._async_search(user_input)
+            zone = self.hass.states.get(user_input[CONF_ZONE])
+            if zone is None:
+                error = "zone_not_found"
+            else:
+                error = await self._async_search(
+                    GPSCoordinates(
+                        zone.attributes[ATTR_LATITUDE], zone.attributes[ATTR_LONGITUDE]
+                    ),
+                    user_input[CONF_RADIUS],
+                    user_input.get(CONF_FUEL_TYPE),
+                )
             if error is None:
                 return await self.async_step_station()
             errors["base"] = error
@@ -129,19 +143,53 @@ class OsservaprezziConfigFlow(ConfigFlow, domain=DOMAIN):
                 )
             ),
         }
-        # The fuel filter is optional: go on without it when unavailable
-        if fuels := await self._async_fuel_options():
-            schema[vol.Optional(CONF_FUEL_TYPE)] = selector.SelectSelector(
-                selector.SelectSelectorConfig(
-                    options=fuels, mode=selector.SelectSelectorMode.DROPDOWN
-                )
-            )
+        schema.update(await self._async_fuel_field())
         return self.async_show_form(
             step_id="zone",
             data_schema=self.add_suggested_values_to_schema(
                 vol.Schema(schema), user_input
             ),
             errors=errors,
+        )
+
+    # Search the stations near a point of the map
+    async def async_step_map(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            location = user_input[CONF_LOCATION]
+            # The map selector works in metres
+            radius = location.get(CONF_RADIUS, 0) / 1000
+            if not 0 < radius <= MAX_RADIUS:
+                error = "invalid_radius"
+            else:
+                error = await self._async_search(
+                    GPSCoordinates(location[CONF_LATITUDE], location[CONF_LONGITUDE]),
+                    radius,
+                    user_input.get(CONF_FUEL_TYPE),
+                )
+            if error is None:
+                return await self.async_step_station()
+            errors["base"] = error
+        schema: dict[vol.Marker, Any] = {
+            vol.Required(
+                CONF_LOCATION,
+                default={
+                    CONF_LATITUDE: self.hass.config.latitude,
+                    CONF_LONGITUDE: self.hass.config.longitude,
+                    CONF_RADIUS: DEFAULT_RADIUS * 1000,
+                },
+            ): selector.LocationSelector(selector.LocationSelectorConfig(radius=True)),
+            **await self._async_fuel_field(),
+        }
+        return self.async_show_form(
+            step_id="map",
+            data_schema=self.add_suggested_values_to_schema(
+                vol.Schema(schema), user_input
+            ),
+            errors=errors,
+            description_placeholders={"max_radius": str(MAX_RADIUS * 1000)},
         )
 
     # Choose one of the stations found
@@ -209,17 +257,12 @@ class OsservaprezziConfigFlow(ConfigFlow, domain=DOMAIN):
         return None if self._station else "station_not_found"
 
     # Search the stations not yet added, returning an error key on failure
-    async def _async_search(self, user_input: dict[str, Any]) -> str | None:
-        zone = self.hass.states.get(user_input[CONF_ZONE])
-        if zone is None:
-            return "zone_not_found"
+    async def _async_search(
+        self, location: GPSCoordinates, radius: float, fuel_type: str | None
+    ) -> str | None:
         try:
             stations = await self._client.get_stations(
-                GPSCoordinates(
-                    zone.attributes[ATTR_LATITUDE], zone.attributes[ATTR_LONGITUDE]
-                ),
-                radius=int(user_input[CONF_RADIUS]),
-                fuel_type=user_input.get(CONF_FUEL_TYPE),
+                location, radius=ceil(radius), fuel_type=fuel_type
             )
         except OsservaprezziError:
             return "cannot_connect"
@@ -229,19 +272,27 @@ class OsservaprezziConfigFlow(ConfigFlow, domain=DOMAIN):
             str(station.id): station
             for station in stations
             if str(station.id) not in configured
+            and (station.distance is None or station.distance <= radius)
         }
         return None if self._results else "no_stations"
 
-    # Return the fuels that can filter the search
-    async def _async_fuel_options(self) -> list[selector.SelectOptionDict]:
+    # Return the optional fuel filter, or no field when the fuels are unavailable
+    async def _async_fuel_field(self) -> dict[vol.Marker, Any]:
         try:
             fuels = await self._client.get_fuels()
         except OsservaprezziError:
-            return []
-        return [
+            return {}
+        options = [
             selector.SelectOptionDict(value=str(fuel.id), label=fuel.name)
             for fuel in fuels
         ]
+        return {
+            vol.Optional(CONF_FUEL_TYPE): selector.SelectSelector(
+                selector.SelectSelectorConfig(
+                    options=options, mode=selector.SelectSelectorMode.DROPDOWN
+                )
+            )
+        }
 
 
 class OsservaprezziOptionsFlow(OptionsFlowWithReload):

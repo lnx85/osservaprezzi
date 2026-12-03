@@ -7,6 +7,7 @@ import pytest
 
 from custom_components.osservaprezzi.const import DOMAIN
 from osservaprezzi.exceptions import ApiError, ApiTimeoutError
+from osservaprezzi.models import GPSCoordinates
 
 
 # Open a menu item
@@ -115,3 +116,39 @@ async def test_options(hass, client, entry):
     await hass.async_block_till_done()
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert entry.runtime_data.update_interval.total_seconds() == 1800
+
+
+async def test_map(hass, client):
+    result = await start(hass, "map")
+    location = {"latitude": 45.5, "longitude": 9.1, "radius": 2500}
+    result = await submit(hass, result, {"location": location, "fuel_type": "1-x"})
+    assert result["step_id"] == "station"
+    call = client.get_stations.call_args
+    assert call.args == (GPSCoordinates(45.5, 9.1),)
+    assert call.kwargs == {"radius": 3, "fuel_type": "1-x"}
+    # The station at 3 km is outside the chosen radius
+    options = result["data_schema"].schema["station_id"].config["options"]
+    assert [option["value"] for option in options] == ["11045"]
+    result = await submit(hass, result, {"station_id": "11045"})
+    result = await submit(hass, result, {"name": "Eni"})
+    assert result["data"] == {"station_id": 11045, "latitude": 45.0, "longitude": 9.0}
+
+
+@pytest.mark.parametrize("radius", [0, -1, 10001, None])
+async def test_map_invalid_radius(hass, client, radius):
+    result = await start(hass, "map")
+    location = {"latitude": 45.5, "longitude": 9.1}
+    if radius is not None:
+        location["radius"] = radius
+    result = await submit(hass, result, {"location": location})
+    assert result["errors"] == {"base": "invalid_radius"}
+    client.get_stations.assert_not_called()
+
+
+async def test_map_errors(hass, client):
+    client.get_fuels.side_effect = ApiError
+    client.get_stations.side_effect = ApiError
+    result = await start(hass, "map")
+    location = {"latitude": 45.5, "longitude": 9.1, "radius": 10000}
+    result = await submit(hass, result, {"location": location})
+    assert result["errors"] == {"base": "cannot_connect"}
