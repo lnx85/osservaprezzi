@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import timedelta, tzinfo
 import logging
 
 from homeassistant.config_entries import ConfigEntry
@@ -22,8 +22,10 @@ from .const import (
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
     STALE_PERIOD,
+    TIME_ZONE,
 )
 from .helpers import fuels_by_key
+from .schedule import OpeningStatus, has_hours, opening_status
 from .storage import StationStorage
 
 _LOGGER = logging.getLogger(__name__)
@@ -50,6 +52,7 @@ class OsservaprezziCoordinator(DataUpdateCoordinator[Station]):
         self.station_id: int = entry.data[CONF_STATION_ID]
         self.storage = StationStorage(hass, entry.entry_id)
         self.from_cache = False
+        self.time_zone: tzinfo = dt_util.UTC
         self._client = Osservaprezzi(async_get_clientsession(hass))
 
     # Return the fuels to track: none chosen means all
@@ -62,8 +65,19 @@ class OsservaprezziCoordinator(DataUpdateCoordinator[Station]):
             if not tracked or key in tracked
         }
 
-    # Load the stored data
+    # Tell whether the station publishes its opening hours
+    @property
+    def has_hours(self) -> bool:
+        return has_hours(self.data.opening_hours)
+
+    # Return the current opening status
+    @property
+    def opening_status(self) -> OpeningStatus:
+        return opening_status(self.data.opening_hours, dt_util.utcnow(), self.time_zone)
+
+    # Load the stored data and the time zone of the stations
     async def _async_setup(self) -> None:
+        self.time_zone = await dt_util.async_get_time_zone(TIME_ZONE) or self.time_zone
         await self.storage.async_load()
 
     # Fetch the station, or keep its last data while the service is unreachable

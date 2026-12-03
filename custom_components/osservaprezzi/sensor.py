@@ -5,7 +5,11 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any
 
-from homeassistant.components.sensor import SensorEntity, SensorStateClass
+from homeassistant.components.sensor import (
+    SensorDeviceClass,
+    SensorEntity,
+    SensorStateClass,
+)
 from homeassistant.const import (
     ATTR_LATITUDE,
     ATTR_LONGITUDE,
@@ -14,14 +18,13 @@ from homeassistant.const import (
 )
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
-from homeassistant.helpers.event import async_track_time_change
 from homeassistant.util import dt as dt_util
 
 from osservaprezzi.models import Fuel
 
 from .const import STALE_PERIOD
 from .coordinator import OsservaprezziConfigEntry, OsservaprezziCoordinator
-from .entity import OsservaprezziEntity
+from .entity import OsservaprezziEntity, OsservaprezziTimedEntity
 from .helpers import describe_hours, fuel_unit
 
 PARALLEL_UPDATES = 0
@@ -47,8 +50,17 @@ async def async_setup_entry(
                 FuelPriceSensor(coordinator, key, fuels[key]) for key in new
             )
 
+    # Add the next change once the hours are known
+    @callback
+    def add_next_change() -> None:
+        if coordinator.has_hours and "next_change" not in known:
+            known.add("next_change")
+            async_add_entities([NextChangeSensor(coordinator)])
+
     async_add_entities([AddressSensor(coordinator), OpeningHoursSensor(coordinator)])
     add_new_fuels()
+    add_next_change()
+    entry.async_on_unload(coordinator.async_add_listener(add_next_change))
     entry.async_on_unload(coordinator.async_add_listener(add_new_fuels))
 
 
@@ -149,7 +161,7 @@ class AddressSensor(OsservaprezziEntity, SensorEntity):
         return {key: value for key, value in attributes.items() if value}
 
 
-class OpeningHoursSensor(OsservaprezziEntity, SensorEntity):
+class OpeningHoursSensor(OsservaprezziTimedEntity, SensorEntity):
     """Opening hours of the current day."""
 
     _attr_translation_key = "opening_hours"
@@ -157,19 +169,6 @@ class OpeningHoursSensor(OsservaprezziEntity, SensorEntity):
     # Initialize the sensor
     def __init__(self, coordinator: OsservaprezziCoordinator) -> None:
         super().__init__(coordinator, "opening_hours")
-
-    # Move to the new day at midnight
-    async def async_added_to_hass(self) -> None:
-        await super().async_added_to_hass()
-
-        # Write the state of the new day
-        @callback
-        def update_day(_now: datetime) -> None:
-            self.async_write_ha_state()
-
-        self.async_on_remove(
-            async_track_time_change(self.hass, update_day, hour=0, minute=0, second=0)
-        )
 
     @property
     def _week(self) -> dict[int, str | None]:
@@ -180,7 +179,7 @@ class OpeningHoursSensor(OsservaprezziEntity, SensorEntity):
 
     @property
     def native_value(self) -> str | None:
-        return self._week.get(dt_util.now().isoweekday())
+        return self._week.get(dt_util.now(self.coordinator.time_zone).isoweekday())
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
@@ -194,3 +193,25 @@ class OpeningHoursSensor(OsservaprezziEntity, SensorEntity):
             "sunday",
         )
         return {day: self._week.get(number) for number, day in enumerate(days, 1)}
+
+
+class NextChangeSensor(OsservaprezziTimedEntity, SensorEntity):
+    """Next time the station opens or closes."""
+
+    _attr_translation_key = "next_change"
+    _attr_device_class = SensorDeviceClass.TIMESTAMP
+
+    # Initialize the sensor
+    def __init__(self, coordinator: OsservaprezziCoordinator) -> None:
+        super().__init__(coordinator, "next_change")
+
+    @property
+    def native_value(self) -> datetime | None:
+        return self.coordinator.opening_status.next_change
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        status = self.coordinator.opening_status
+        if status.next_change is None:
+            return {"change_type": None}
+        return {"change_type": "closes" if status.is_open else "opens"}

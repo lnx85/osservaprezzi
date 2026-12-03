@@ -12,11 +12,49 @@
             },
             "fuel_price_served": {
                 "default": "mdi:gas-station"
+            },
+            "next_change": {
+                "default": "mdi:clock-end"
             }
         },
         "button": {
             "refresh": {
                 "default": "mdi:refresh"
+            }
+        },
+        "binary_sensor": {
+            "service_food": {
+                "default": "mdi:silverware-fork-knife"
+            },
+            "service_workshop": {
+                "default": "mdi:wrench"
+            },
+            "service_parking": {
+                "default": "mdi:truck"
+            },
+            "service_camper_dump": {
+                "default": "mdi:caravan"
+            },
+            "service_playground": {
+                "default": "mdi:human-child"
+            },
+            "service_atm": {
+                "default": "mdi:credit-card"
+            },
+            "service_accessibility": {
+                "default": "mdi:wheelchair-accessibility"
+            },
+            "service_wifi": {
+                "default": "mdi:wifi"
+            },
+            "service_tires": {
+                "default": "mdi:tire"
+            },
+            "service_car_wash": {
+                "default": "mdi:car-wash"
+            },
+            "service_ev_charging": {
+                "default": "mdi:ev-station"
             }
         }
     }

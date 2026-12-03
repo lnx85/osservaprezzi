@@ -1,7 +1,7 @@
 const DOMAIN = 'osservaprezzi';
 const CARD = 'osservaprezzi-card';
 const EDITOR = 'osservaprezzi-card-editor';
-const DEFAULTS = {show_logo: true, show_name: true, show_address: true, show_trend: true};
+const DEFAULTS = {show_logo: true, show_name: true, show_address: true, show_status: true, show_trend: true};
 const FUEL_KEYS = new Set(['fuel_price_self', 'fuel_price_served']);
 
 const TEXTS = {
@@ -11,6 +11,11 @@ const TEXTS = {
     show_logo: 'Show the logo',
     show_name: 'Show the name',
     show_address: 'Show the address',
+    show_status: 'Show whether it is open',
+    open: 'Open',
+    closed: 'Closed',
+    opens: 'opens',
+    closes: 'closes',
     show_trend: 'Show price changes and old prices',
     up: 'Price up',
     down: 'Price down',
@@ -28,6 +33,11 @@ const TEXTS = {
     show_logo: 'Mostra il logo',
     show_name: 'Mostra il nome',
     show_address: "Mostra l'indirizzo",
+    show_status: 'Mostra se è aperto',
+    open: 'Aperto',
+    closed: 'Chiuso',
+    opens: 'apre',
+    closes: 'chiude',
     show_trend: 'Mostra variazioni e prezzi vecchi',
     up: 'Prezzo salito',
     down: 'Prezzo sceso',
@@ -53,6 +63,8 @@ function stationEntities(hass, device) {
   return {
     logo: entities.find((entity) => entity.entity_id.startsWith('image.'))?.entity_id,
     address: entities.find((entity) => entity.translation_key === 'address')?.entity_id,
+    open: entities.find((entity) => entity.translation_key === 'open')?.entity_id,
+    change: entities.find((entity) => entity.translation_key === 'next_change')?.entity_id,
     fuels: entities.filter((entity) => FUEL_KEYS.has(entity.translation_key)).map((entity) => entity.entity_id).sort((a, b) => a.localeCompare(b)),
   };
 }
@@ -139,6 +151,26 @@ class OsservaprezziCard extends HTMLElement {
     return `${price} ${state.attributes.unit_of_measurement || '€'}`;
   }
 
+  // Return whether the station is open and when that changes, in Italian time
+  _status(openId, changeId) {
+    const open = this._hass.states[openId];
+    if (!this._config.show_status || !hasValue(open)) {
+      return {};
+    }
+    const isOpen = open.state === 'on';
+    let status = translate(this._hass, isOpen ? 'open' : 'closed');
+    const change = this._hass.states[changeId];
+    if (hasValue(change)) {
+      const language = this._hass.locale?.language;
+      const date = new Date(change.state);
+      const day = (value) => value.toLocaleDateString(language, {weekday: 'short', timeZone: 'Europe/Rome'});
+      const hour = date.toLocaleTimeString(language, {hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Rome'});
+      const far = date.getTime() - Date.now() > 86400000 || day(date) !== day(new Date());
+      status += ` · ${translate(this._hass, isOpen ? 'closes' : 'opens')} ${far ? `${day(date)} ` : ''}${hour}`;
+    }
+    return {status, statusId: openId, isOpen};
+  }
+
   // Return the last change of a price and whether it is old
   _trend(id) {
     const state = this._hass.states[id];
@@ -182,7 +214,7 @@ class OsservaprezziCard extends HTMLElement {
     if (!station) {
       return {message: translate(this._hass, 'not_found')};
     }
-    const {logo, address} = stationEntities(this._hass, device);
+    const {logo, address, open, change} = stationEntities(this._hass, device);
     const logoState = this._hass.states[logo];
     const addressState = this._hass.states[address];
     return {
@@ -190,6 +222,7 @@ class OsservaprezziCard extends HTMLElement {
       name: this._config.show_name ? station.name_by_user || station.name : undefined,
       address: this._config.show_address && hasValue(addressState) ? addressState.state : undefined,
       addressId: address,
+      ...this._status(open, change),
       fuels: this._fuelIds().map((id) => ({id, label: this._fuelLabel(id), price: this._price(id), ...this._trend(id)})),
       empty: translate(this._hass, 'no_fuels'),
     };
@@ -243,7 +276,7 @@ class OsservaprezziCard extends HTMLElement {
 
   // Draw the station
   _renderStation(card, view) {
-    if (view.logo || view.name || view.address) {
+    if (view.logo || view.name || view.address || view.status) {
       const header = this._element('div', 'header');
       if (view.logo) {
         const logo = this._element('img', 'logo');
@@ -259,6 +292,11 @@ class OsservaprezziCard extends HTMLElement {
         const address = this._element('div', 'address', view.address);
         this._clickable(address, view.addressId);
         info.append(address);
+      }
+      if (view.status) {
+        const status = this._element('div', `status ${view.isOpen ? 'open' : 'closed'}`, view.status);
+        this._clickable(status, view.statusId);
+        info.append(status);
       }
       header.append(info);
       card.append(header);
@@ -314,6 +352,16 @@ const STYLE = `
     color: var(--secondary-text-color);
     font-size: 14px;
     cursor: pointer;
+  }
+  .status {
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .status.open {
+    color: var(--success-color);
+  }
+  .status.closed {
+    color: var(--error-color);
   }
   .fuel {
     border-top: 1px solid var(--divider-color);
