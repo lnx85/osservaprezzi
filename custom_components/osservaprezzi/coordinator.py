@@ -8,6 +8,7 @@ import logging
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_SCAN_INTERVAL
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
@@ -16,11 +17,13 @@ from osservaprezzi.client import Osservaprezzi
 from osservaprezzi.exceptions import OsservaprezziError
 from osservaprezzi.models import Fuel, Station
 
+from .compare import station_device_id
 from .const import (
     CONF_STATION_ID,
     CONF_TRACKED_FUELS,
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
+    EVENT_PRICE_CHANGED,
     STALE_PERIOD,
     TIME_ZONE,
 )
@@ -52,16 +55,23 @@ class OsservaprezziCoordinator(DataUpdateCoordinator[Station]):
         self.station_id: int = entry.data[CONF_STATION_ID]
         self.storage = StationStorage(hass, entry.entry_id)
         self.from_cache = False
+        self.compared = True
         self.time_zone: tzinfo = dt_util.UTC
         self._client = Osservaprezzi(async_get_clientsession(hass))
 
     # Return the fuels to track: none chosen means all
     @property
     def fuels(self) -> dict[str, Fuel]:
+        return self._tracked(self.data)
+
+    # Return the tracked fuels of a station
+    def _tracked(self, station: Station | None) -> dict[str, Fuel]:
+        if station is None:
+            return {}
         tracked = self.config_entry.options.get(CONF_TRACKED_FUELS)
         return {
             key: fuel
-            for key, fuel in fuels_by_key(self.data).items()
+            for key, fuel in fuels_by_key(station).items()
             if not tracked or key in tracked
         }
 
@@ -102,8 +112,38 @@ class OsservaprezziCoordinator(DataUpdateCoordinator[Station]):
                 translation_domain=DOMAIN, translation_key="station_not_found"
             )
         self.from_cache = False
+        self._fire_price_changes(self.data or self.storage.station, station)
         await self.storage.async_update(station)
         return station
+
+    # Fire an event for every tracked price that changed
+    def _fire_price_changes(self, previous: Station | None, station: Station) -> None:
+        before = self._tracked(previous)
+        if not before:
+            return
+        device_id = station_device_id(self.hass, self.config_entry.entry_id)
+        entities = er.async_get(self.hass)
+        for key, fuel in self._tracked(station).items():
+            old = before.get(key)
+            if old is None or old.price == fuel.price:
+                continue
+            self.hass.bus.async_fire(
+                EVENT_PRICE_CHANGED,
+                {
+                    "entity_id": entities.async_get_entity_id(
+                        "sensor", DOMAIN, f"{self.station_id}_{key}"
+                    ),
+                    "device_id": device_id,
+                    "station_id": self.station_id,
+                    "station": self.config_entry.title,
+                    "fuel": fuel.name,
+                    "fuel_id": fuel.fuel_id,
+                    "is_self": fuel.is_self,
+                    "previous_price": old.price,
+                    "price": fuel.price,
+                    "delta": round(fuel.price - old.price, 3),
+                },
+            )
 
     # Return the last data unless it is too old
     def _cached_station(self) -> Station | None:

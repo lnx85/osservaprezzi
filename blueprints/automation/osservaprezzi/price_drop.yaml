@@ -1,0 +1,65 @@
+blueprint:
+  name: Fuel price drop
+  description: >-
+    Runs your actions when the price of a fuel drops at one of your stations
+    (Distributori Carburanti Italia). In the actions you can use the variables
+    station, fuel, price, previous_price and drop.
+  domain: automation
+  source_url: https://github.com/lnx85/osservaprezzi/blob/main/blueprints/automation/osservaprezzi/price_drop.yaml
+  input:
+    stations:
+      name: Stations
+      description: The stations to watch; leave empty for all of them.
+      default: []
+      selector:
+        device:
+          integration: osservaprezzi
+          multiple: true
+    fuel:
+      name: Fuel
+      description: The name of the fuel, such as Benzina; leave empty for all of them.
+      default: ""
+      selector:
+        text:
+    min_drop:
+      name: Minimum drop
+      description: Ignore smaller drops.
+      default: 0.01
+      selector:
+        number:
+          min: 0.001
+          max: 0.5
+          step: 0.001
+          unit_of_measurement: €
+          mode: box
+    actions:
+      name: Actions
+      description: What to do, such as sending a notification.
+      selector:
+        action:
+
+mode: queued
+
+triggers:
+  - trigger: event
+    event_type: osservaprezzi_price_changed
+
+variables:
+  stations: !input stations
+  fuel_filter: !input fuel
+  min_drop: !input min_drop
+  station: "{{ trigger.event.data.station }}"
+  fuel: "{{ trigger.event.data.fuel }}"
+  price: "{{ trigger.event.data.price }}"
+  previous_price: "{{ trigger.event.data.previous_price }}"
+  drop: "{{ (0 - trigger.event.data.delta) | round(3) }}"
+
+conditions:
+  - condition: template
+    value_template: >-
+      {{ drop >= min_drop
+         and (stations | length == 0 or trigger.event.data.device_id in stations)
+         and (fuel_filter | trim == '' or fuel | lower == fuel_filter | trim | lower) }}
+
+actions:
+  - sequence: !input actions

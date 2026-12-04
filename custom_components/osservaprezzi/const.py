@@ -41,5 +41,7 @@ HISTORY_PERIOD = timedelta(days=30)
 # Metano, L-GNC and GNL are sold by weight
 FUELS_BY_WEIGHT = {3, 323, 324}
 
+EVENT_PRICE_CHANGED = f"{DOMAIN}_price_changed"
+
 CARD_FILENAME = "osservaprezzi-card.js"
 CARD_URL = f"/{DOMAIN}/{CARD_FILENAME}"

@@ -57,5 +57,13 @@
                 "default": "mdi:ev-station"
             }
         }
+    },
+    "services": {
+        "compare_stations": {
+            "service": "mdi:podium"
+        },
+        "refresh_prices": {
+            "service": "mdi:refresh"
+        }
     }
 }

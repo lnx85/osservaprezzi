@@ -11,12 +11,14 @@ from homeassistant.const import CONF_LATITUDE, CONF_LONGITUDE
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.loader import async_get_integration
 from homeassistant.util import dt as dt_util
 
 from osservaprezzi.exceptions import OsservaprezziError
 
+from .compare import SIGNAL_PRICES
 from .const import (
     CARD_FILENAME,
     CARD_URL,
@@ -29,6 +31,7 @@ from .const import (
 from .coordinator import OsservaprezziConfigEntry, OsservaprezziCoordinator
 from .logos import DATA_LOGOS, LogoCache
 from .registry import registry_cache
+from .services import async_setup_services
 from .storage import station_store
 
 _LOGGER = logging.getLogger(__name__)
@@ -39,6 +42,7 @@ CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 # Register the dashboard card and the logos cache
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     hass.data[DATA_LOGOS] = LogoCache(hass)
+    async_setup_services(hass)
     path = Path(__file__).parent / "frontend" / CARD_FILENAME
     await hass.http.async_register_static_paths(
         [StaticPathConfig(CARD_URL, str(path), True)]
@@ -57,6 +61,13 @@ async def async_setup_entry(
     entry.runtime_data = coordinator
     remove_untracked_fuels(hass, entry)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    # Let the other stations compare their prices again
+    entry.async_on_unload(
+        coordinator.async_add_listener(
+            lambda: async_dispatcher_send(hass, SIGNAL_PRICES)
+        )
+    )
+    async_dispatcher_send(hass, SIGNAL_PRICES)
     if needs_location(entry):
         entry.async_create_background_task(
             hass, async_find_location(hass, entry), f"{DOMAIN} location"
@@ -118,4 +129,6 @@ async def async_remove_entry(
 async def async_unload_entry(
     hass: HomeAssistant, entry: OsservaprezziConfigEntry
 ) -> bool:
+    entry.runtime_data.compared = False
+    async_dispatcher_send(hass, SIGNAL_PRICES)
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)

@@ -83,7 +83,7 @@ Each station is a device with these entities:
 - Many stations do not publish their opening hours: today's opening hours are then unknown.
 - Opening hours are in Italian time. Public holidays are not taken into account.
 - If the `self_always_open` attribute of the opening status is true, the hours only concern the served pumps: self-service is always available.
-- The coordinates are available only for stations added through a zone or the map.
+- The coordinates come from the search, or from the official registry for stations added by their ID. A few stations have no coordinates.
 
 ### Price history
 
@@ -97,6 +97,44 @@ The price sensors also have these attributes. The history starts when the statio
 | `min_30d`, `max_30d`, `avg_30d` | Lowest, highest and average price in the last 30 days |
 | `price_is_stale` | The station reported the price more than 7 days ago |
 | `from_cache` | The service does not respond and this is the last known price |
+
+### Comparison among your stations
+
+When two or more of your stations sell the same fuel, with the same service, its price sensors also have these attributes. Prices older than 7 days are left out.
+
+| Attribute | Meaning |
+|---|---|
+| `rank` | Position of this station, from the cheapest (1) |
+| `stations_compared` | How many stations were compared |
+| `lowest_price` | The lowest price |
+| `lowest_station` | The station with the lowest price |
+| `average_price` | The average price |
+
+## Actions
+
+| Action | What it does |
+|---|---|
+| `osservaprezzi.compare_stations` | Returns your stations sorted by the price of a fuel, the lowest first. Fields: `fuel`, the name of the fuel such as Benzina, and `mode`: `any`, `self` or `served` |
+| `osservaprezzi.refresh_prices` | Updates the prices of the chosen stations now (`device_id`), or of all of them |
+
+```yaml
+action: osservaprezzi.compare_stations
+data:
+  fuel: Benzina
+  mode: self
+response_variable: comparison
+```
+
+## Event
+
+When a price changes, the integration fires the `osservaprezzi_price_changed` event, with `station`, `station_id`, `device_id`, `entity_id`, `fuel`, `fuel_id`, `is_self`, `previous_price`, `price` and `delta`. The fuels that are not tracked do not fire it.
+
+## Blueprints
+
+| Blueprint | What it does | Import |
+|---|---|---|
+| Fuel price drop | Runs your actions when a price drops, for the chosen stations and fuel | [![Import the blueprint.](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Flnx85%2Fosservaprezzi%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fosservaprezzi%2Fprice_drop.yaml) |
+| Cheapest fuel station | Every day at the chosen time, finds your cheapest station for a fuel | [![Import the blueprint.](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Flnx85%2Fosservaprezzi%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fosservaprezzi%2Fcheapest_station.yaml) |
 
 ## Dashboard card
 
@@ -113,6 +151,7 @@ show_name: true
 show_address: true
 show_status: true
 show_trend: true
+show_rank: true
 ```
 
 | Option | Meaning | Default |
@@ -124,6 +163,7 @@ show_trend: true
 | `show_address` | Show the address | `true` |
 | `show_status` | Show whether the station is open and when that changes | `true` |
 | `show_trend` | Show an arrow for the last price change and a clock for old prices | `true` |
+| `show_rank` | Show the position among your stations, green for the cheapest | `true` |
 
 ## Development
 

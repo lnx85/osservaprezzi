@@ -17,12 +17,13 @@ from homeassistant.const import (
     CONF_LONGITUDE,
 )
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.util import dt as dt_util
 
 from osservaprezzi.models import Fuel
 
-from .const import STALE_PERIOD
+from .compare import SIGNAL_PRICES, is_stale, rank_prices
 from .coordinator import OsservaprezziConfigEntry, OsservaprezziCoordinator
 from .entity import OsservaprezziEntity, OsservaprezziTimedEntity
 from .helpers import describe_hours, fuel_unit
@@ -70,7 +71,18 @@ class FuelPriceSensor(OsservaprezziEntity, SensorEntity):
     _attr_state_class = SensorStateClass.MEASUREMENT
     _attr_suggested_display_precision = 3
     _unrecorded_attributes = frozenset(
-        {"from_cache", "min_30d", "max_30d", "avg_30d", "price_is_stale"}
+        {
+            "from_cache",
+            "min_30d",
+            "max_30d",
+            "avg_30d",
+            "price_is_stale",
+            "rank",
+            "stations_compared",
+            "lowest_price",
+            "lowest_station",
+            "average_price",
+        }
     )
 
     # Initialize the sensor
@@ -84,6 +96,21 @@ class FuelPriceSensor(OsservaprezziEntity, SensorEntity):
         )
         self._attr_translation_placeholders = {"fuel": fuel.name}
         self._attr_native_unit_of_measurement = fuel_unit(fuel)
+
+    # Write the state again when another station changes its prices
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        self.async_on_remove(
+            async_dispatcher_connect(
+                self.hass, SIGNAL_PRICES, self._async_write_if_added
+            )
+        )
+
+    # Write the state unless the sensor is being removed
+    @callback
+    def _async_write_if_added(self) -> None:
+        if self.hass is not None and self.enabled:
+            self.async_write_ha_state()
 
     @property
     def _fuel(self) -> Fuel | None:
@@ -101,15 +128,13 @@ class FuelPriceSensor(OsservaprezziEntity, SensorEntity):
     def extra_state_attributes(self) -> dict[str, Any]:
         if (fuel := self._fuel) is None:
             return {}
-        date = fuel.insert_date or fuel.validity_date
         attributes = {
             "fuel_id": fuel.fuel_id,
             "fuel_name": fuel.name,
             "is_self": fuel.is_self,
             "insert_date": fuel.insert_date,
             "validity_date": fuel.validity_date,
-            "price_is_stale": date is not None
-            and dt_util.utcnow() - date > STALE_PERIOD,
+            "price_is_stale": is_stale(fuel),
             "from_cache": self.coordinator.from_cache,
         }
         if stats := self.coordinator.storage.stats(self._key):
@@ -126,7 +151,21 @@ class FuelPriceSensor(OsservaprezziEntity, SensorEntity):
                     "price_direction": "up" if delta > 0 else "down",
                     "price_changed_at": stats.changed_at,
                 }
-        return attributes
+        return attributes | self._comparison()
+
+    # Compare the price with the same fuel at the other stations
+    def _comparison(self) -> dict[str, Any]:
+        ranking = rank_prices(self.hass, lambda key, _fuel: key == self._key)
+        rank = ranking.rank(self.coordinator)
+        if rank is None or len(ranking.prices) < 2:
+            return {}
+        return {
+            "rank": rank,
+            "stations_compared": len(ranking.prices),
+            "lowest_price": ranking.lowest.fuel.price,
+            "lowest_station": ranking.lowest.name,
+            "average_price": ranking.average,
+        }
 
 
 class AddressSensor(OsservaprezziEntity, SensorEntity):

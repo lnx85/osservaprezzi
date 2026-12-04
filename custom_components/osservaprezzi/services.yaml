@@ -1,0 +1,23 @@
+compare_stations:
+  fields:
+    fuel:
+      required: true
+      example: Benzina
+      selector:
+        text:
+    mode:
+      default: any
+      selector:
+        select:
+          translation_key: mode
+          options:
+            - any
+            - self
+            - served
+refresh_prices:
+  fields:
+    device_id:
+      selector:
+        device:
+          integration: osservaprezzi
+          multiple: true

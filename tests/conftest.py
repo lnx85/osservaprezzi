@@ -149,3 +149,28 @@ def entry() -> MockConfigEntry:
         unique_id="11045",
         data={"station_id": 11045, "latitude": 45.0, "longitude": 9.0},
     )
+
+
+# Create a second station, cheaper for Benzina self
+def cheap_station(**changes):
+    fuels = [make_fuel(1, "Benzina", 1.799), make_fuel(4, "GPL", 0.7)]
+    return make_station(id=2, fuels=fuels, **changes)
+
+
+# Set up the two stations
+@pytest.fixture
+async def stations(hass, client, entry, freezer):
+    freezer.move_to("2026-12-04 10:00:00+00:00")
+    data = {11045: make_station(), 2: cheap_station()}
+    client.get_station.side_effect = lambda station_id: data[station_id]
+    other = MockConfigEntry(
+        domain=DOMAIN,
+        title="Tamoil",
+        unique_id="2",
+        data={"station_id": 2, "latitude": 45.1, "longitude": 9.1},
+    )
+    for item in (entry, other):
+        item.add_to_hass(hass)
+        await hass.config_entries.async_setup(item.entry_id)
+    await hass.async_block_till_done()
+    return data, other
