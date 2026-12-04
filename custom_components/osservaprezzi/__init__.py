@@ -2,16 +2,19 @@
 
 from __future__ import annotations
 
+from datetime import datetime
 import logging
 from pathlib import Path
 
 from homeassistant.components.frontend import add_extra_js_url
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.const import CONF_LATITUDE, CONF_LONGITUDE
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.dispatcher import async_dispatcher_send
+from homeassistant.helpers.event import async_track_time_change
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.loader import async_get_integration
 from homeassistant.util import dt as dt_util
@@ -24,6 +27,7 @@ from .const import (
     CARD_URL,
     CONF_LOCATION_CHECKED,
     CONF_TRACKED_FUELS,
+    CONF_UPDATE_TIMES,
     DOMAIN,
     LOCATION_RETRY,
     PLATFORMS,
@@ -68,11 +72,30 @@ async def async_setup_entry(
         )
     )
     async_dispatcher_send(hass, SIGNAL_PRICES)
+    schedule_updates(hass, entry)
     if needs_location(entry):
         entry.async_create_background_task(
             hass, async_find_location(hass, entry), f"{DOMAIN} location"
         )
     return True
+
+
+# Update the prices at the times chosen in the options
+def schedule_updates(hass: HomeAssistant, entry: OsservaprezziConfigEntry) -> None:
+    coordinator = entry.runtime_data
+
+    # Start an update
+    @callback
+    def refresh(_now: datetime) -> None:
+        entry.async_create_background_task(
+            hass, coordinator.async_refresh(), f"{DOMAIN} scheduled update"
+        )
+
+    for value in entry.options.get(CONF_UPDATE_TIMES, []):
+        hour, minute = (int(part) for part in value.split(":"))
+        entry.async_on_unload(
+            async_track_time_change(hass, refresh, hour=hour, minute=minute, second=0)
+        )
 
 
 # Tell whether to look for the position of a station added by its ID
@@ -123,6 +146,7 @@ async def async_remove_entry(
     hass: HomeAssistant, entry: OsservaprezziConfigEntry
 ) -> None:
     await station_store(hass, entry.entry_id).async_remove()
+    ir.async_delete_issue(hass, DOMAIN, f"station_gone_{entry.entry_id}")
 
 
 # Unload a station

@@ -126,6 +126,10 @@ class StationStorage:
             first = max(0, min(old - 1, len(points) - 2))
             self._points[key] = points[first:]
 
+    # Return how many prices are stored for each fuel
+    def counts(self) -> dict[str, int]:
+        return {key: len(points) for key, points in self._points.items()}
+
     # Return the statistics of a fuel
     def stats(self, key: str) -> PriceStats | None:
         points = self._points.get(key)

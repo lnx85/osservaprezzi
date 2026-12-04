@@ -21,6 +21,7 @@ CONF_PLACE = "place"
 CONF_TEXT = "text"
 CONF_STATION_ID = "station_id"
 CONF_TRACKED_FUELS = "tracked_fuels"
+CONF_UPDATE_TIMES = "update_times"
 
 DEFAULT_RADIUS = 5
 MAX_RADIUS = 50
@@ -40,6 +41,9 @@ HISTORY_PERIOD = timedelta(days=30)
 
 # Metano, L-GNC and GNL are sold by weight
 FUELS_BY_WEIGHT = {3, 323, 324}
+
+# A station the service has not known for this long gets a repair
+STATION_GONE_AFTER = timedelta(days=1)
 
 EVENT_PRICE_CHANGED = f"{DOMAIN}_price_changed"
 

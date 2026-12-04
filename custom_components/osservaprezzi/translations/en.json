@@ -88,12 +88,18 @@
                 "title": "Options",
                 "data": {
                     "scan_interval": "Update interval",
-                    "tracked_fuels": "Fuels to track"
+                    "tracked_fuels": "Fuels to track",
+                    "update_times": "Update times"
                 },
                 "data_description": {
-                    "tracked_fuels": "If you choose none, all are tracked. The sensors of the other fuels are removed."
+                    "tracked_fuels": "If you choose none, all are tracked. The sensors of the other fuels are removed.",
+                    "update_times": "Times such as 08:30, in the time zone of Home Assistant. If you enter any, the prices are updated only at these times and the interval is ignored.",
+                    "scan_interval": "Used when no update time is set."
                 }
             }
+        },
+        "error": {
+            "invalid_time": "Write the times as HH:MM, such as 08:30."
         }
     },
     "entity": {
@@ -216,6 +222,19 @@
                 "any": "Both",
                 "self": "Self-service",
                 "served": "Served"
+            }
+        }
+    },
+    "issues": {
+        "station_gone": {
+            "title": "Station {station} no longer found",
+            "fix_flow": {
+                "step": {
+                    "confirm": {
+                        "title": "Remove station {station}",
+                        "description": "Station {station} (ID {station_id}) is no longer found by the service. Submit to remove it, with its entities and price history. If it comes back, you can add it again."
+                    }
+                }
             }
         }
     }
