@@ -5,7 +5,15 @@ from datetime import timedelta
 from homeassistant.const import Platform
 
 DOMAIN = "osservaprezzi"
-PLATFORMS = [Platform.BUTTON, Platform.IMAGE, Platform.SENSOR]
+PLATFORMS = [
+    Platform.BINARY_SENSOR,
+    Platform.BUTTON,
+    Platform.IMAGE,
+    Platform.SENSOR,
+]
+
+# The opening hours are in Italian time, wherever Home Assistant is
+TIME_ZONE = "Europe/Rome"
 
 CONF_FUEL_TYPE = "fuel_type"
 CONF_STATION_ID = "station_id"

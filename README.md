@@ -1,4 +1,4 @@
-# Osservaprezzi Carburanti for Home Assistant
+# Distributori Carburanti Italia for Home Assistant
 
 [![Reliability Rating](https://sonarcloud.io/api/project_badges/measure?project=lnx85_osservaprezzi&metric=reliability_rating)](https://sonarcloud.io/dashboard?id=lnx85_osservaprezzi) [![Security Rating](https://sonarcloud.io/api/project_badges/measure?project=lnx85_osservaprezzi&metric=security_rating)](https://sonarcloud.io/dashboard?id=lnx85_osservaprezzi) [![Maintainability Rating](https://sonarcloud.io/api/project_badges/measure?project=lnx85_osservaprezzi&metric=sqale_rating)](https://sonarcloud.io/dashboard?id=lnx85_osservaprezzi) [![Lines of Code](https://sonarcloud.io/api/project_badges/measure?project=lnx85_osservaprezzi&metric=ncloc)](https://sonarcloud.io/dashboard?id=lnx85_osservaprezzi) [![Coverage](https://sonarcloud.io/api/project_badges/measure?project=lnx85_osservaprezzi&metric=coverage)](https://sonarcloud.io/dashboard?id=lnx85_osservaprezzi)
 
@@ -18,9 +18,18 @@ It also includes a dashboard card:
 
 You need Home Assistant 2026.8 or later.
 
-### HACS
+### Marketplace or HACS
 
-[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=lnx85&repository=osservaprezzi&category=integration)
+Home Assistant 2026.11 and later include the Marketplace, which replaces HACS. The button opens the right one for your version.
+
+[![Open your Home Assistant instance and open a repository in the Marketplace or in HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=lnx85&repository=osservaprezzi&category=integration)
+
+With the Marketplace:
+
+1. Click the button above, or go to Settings / Marketplace, select "Add from link" and enter `https://github.com/lnx85/osservaprezzi`. Home Assistant asks you to connect a GitHub account.
+2. Select "Install": the setup starts without a restart.
+
+With HACS, on Home Assistant 2026.10 or earlier:
 
 1. Click the button above, or add `https://github.com/lnx85/osservaprezzi` to HACS as a custom repository of type "Integration".
 2. Download the integration.
@@ -34,7 +43,7 @@ Copy the `custom_components/osservaprezzi` folder into the `custom_components` f
 
 [![Add Integration to your Home Assistant instance.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=osservaprezzi)
 
-Go to Settings / Devices & services, press "Add integration" and choose "Osservaprezzi Carburanti". There are three ways to find a station:
+Go to Settings / Devices & services, press "Add integration" and choose "Distributori Carburanti Italia". There are three ways to find a station:
 
 - **Search near a zone**: choose a zone, a radius of up to 10 km and, if you want, a fuel. Then pick a station from the list, sorted by distance.
 - **Search on the map**: choose a point and a radius of up to 10 km. From Home Assistant 2026.12 the map also has an address search, which sends the address to OpenStreetMap.
@@ -58,12 +67,17 @@ Each station is a device with these entities:
 | One sensor per fuel | Price, separate for self-service and served; attributes include the date of the price |
 | Address | Address; attributes include brand, company, phone, website and services |
 | Today's opening hours | Opening hours of the day; attributes hold the whole week |
+| Opening status | Open or closed now; only for stations that publish their hours |
+| Next change | When the station opens or closes next; only for stations that publish their hours |
+| One sensor per service | Services such as ATM or car wash; disabled by default |
 | Logo | Image with the brand logo |
 | Refresh prices | Button that updates the prices now |
 
 - If a station starts selling a new fuel, its sensor is added automatically. If it stops selling a fuel, the sensor becomes unavailable.
 - If the service does not respond, the last prices are kept for up to 7 days, even after a restart.
-- Many stations do not publish their opening hours: the sensor is then unknown.
+- Many stations do not publish their opening hours: today's opening hours are then unknown.
+- Opening hours are in Italian time. Public holidays are not taken into account.
+- If the `self_always_open` attribute of the opening status is true, the hours only concern the served pumps: self-service is always available.
 - The coordinates are available only for stations added through a zone or the map.
 
 ### Price history
@@ -81,7 +95,7 @@ The price sensors also have these attributes. The history starts when the statio
 
 ## Dashboard card
 
-The "Osservaprezzi Carburanti" card is loaded together with the integration, so there is nothing else to install. You can set it up in the visual editor or in YAML:
+The "Distributori Carburanti Italia" card is loaded together with the integration, so there is nothing else to install. You can set it up in the visual editor or in YAML:
 
 ```yaml
 type: custom:osservaprezzi-card
@@ -92,6 +106,7 @@ fuels:
 show_logo: true
 show_name: true
 show_address: true
+show_status: true
 show_trend: true
 ```
 
@@ -102,6 +117,7 @@ show_trend: true
 | `show_logo` | Show the logo | `true` |
 | `show_name` | Show the name | `true` |
 | `show_address` | Show the address | `true` |
+| `show_status` | Show whether the station is open and when that changes | `true` |
 | `show_trend` | Show an arrow for the last price change and a clock for old prices | `true` |
 
 ## Development

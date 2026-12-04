@@ -1,6 +1,7 @@
 {
     "domain": "osservaprezzi",
-    "name": "Osservaprezzi Carburanti",
+    "name": "Distributori Carburanti Italia",
+    "categories": ["local_services"],
     "codeowners": ["@lnx85"],
     "config_flow": true,
     "dependencies": ["frontend", "http"],
@@ -9,5 +10,5 @@
     "iot_class": "cloud_polling",
     "issue_tracker": "https://github.com/lnx85/osservaprezzi/issues",
     "requirements": ["osservaprezzi==0.1.8"],
-    "version": "0.4.0"
+    "version": "0.5.0"
 }

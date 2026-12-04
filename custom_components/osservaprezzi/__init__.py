@@ -1,4 +1,4 @@
-"""Osservaprezzi Carburanti integration for Home Assistant."""
+"""Distributori Carburanti Italia integration for Home Assistant."""
 
 from __future__ import annotations
 
