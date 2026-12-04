@@ -43,11 +43,16 @@ Copy the `custom_components/osservaprezzi` folder into the `custom_components` f
 
 [![Add Integration to your Home Assistant instance.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=osservaprezzi)
 
-Go to Settings / Devices & services, press "Add integration" and choose "Distributori Carburanti Italia". There are three ways to find a station:
+Go to Settings / Devices & services, press "Add integration" and choose "Distributori Carburanti Italia". There are four ways to find a station:
 
-- **Search near a zone**: choose a zone, a radius of up to 10 km and, if you want, a fuel. Then pick a station from the list, sorted by distance.
-- **Search on the map**: choose a point and a radius of up to 10 km. From Home Assistant 2026.12 the map also has an address search, which sends the address to OpenStreetMap.
+- **Search near a zone**: choose a zone, a radius of up to 50 km and, if you want, a fuel. Then pick a station from the list, sorted by distance.
+- **Search on the map**: choose a point and a radius of up to 50 km. From Home Assistant 2026.12 the map also has an address search, which sends the address to OpenStreetMap.
+- **Search by municipality or province**: enter a municipality, such as Milano, or a province code, such as MI. If there are too many stations, add a word of the address or of the name.
 - **Enter the station ID**: use the number that identifies the station on Osservaprezzi Carburanti.
+
+Up to 10 km the search uses the zone search of the service, which also shows the prices. Beyond 10 km, and in the search by municipality or province, the stations come from the [official registry](https://www.mimit.gov.it/it/open-data/elenco-dataset/carburanti-prezzi-praticati-e-anagrafica-degli-impianti) of the Ministry: it has no prices, so the fuel cannot be chosen. The list shows at most the 300 closest stations. A few stations have wrong coordinates in the registry.
+
+A station added by its ID gets its position from the registry after it is set up.
 
 Before saving you can change the name of the station. Repeat these steps for each station you want to add.
 

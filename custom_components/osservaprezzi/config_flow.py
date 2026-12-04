@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from math import ceil
 from typing import Any
 
@@ -32,17 +33,30 @@ from osservaprezzi.exceptions import OsservaprezziError
 from osservaprezzi.models import GPSCoordinates, Station
 
 from .const import (
+    API_MAX_RADIUS,
     CONF_FUEL_TYPE,
+    CONF_PLACE,
     CONF_STATION_ID,
+    CONF_TEXT,
     CONF_TRACKED_FUELS,
     DEFAULT_RADIUS,
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
     MAX_RADIUS,
+    MAX_RESULTS,
     MAX_SCAN_INTERVAL,
     MIN_SCAN_INTERVAL,
 )
 from .helpers import fuels_by_key, suggested_name
+from .registry import distance, find_by_place, registry_cache, registry_label
+
+
+@dataclass(frozen=True)
+class SearchResult:
+    """A station found by a search."""
+
+    label: str
+    location: GPSCoordinates | None
 
 
 # Describe a station in the search results
@@ -69,7 +83,8 @@ class OsservaprezziConfigFlow(ConfigFlow, domain=DOMAIN):
     def __init__(self) -> None:
         self._station: Station | None = None
         self._location: GPSCoordinates | None = None
-        self._results: dict[str, Station] = {}
+        self._results: dict[str, SearchResult] = {}
+        self._found = 0
 
     @property
     def _client(self) -> Osservaprezzi:
@@ -86,7 +101,7 @@ class OsservaprezziConfigFlow(ConfigFlow, domain=DOMAIN):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         return self.async_show_menu(
-            step_id="user", menu_options=["zone", "map", "identifier"]
+            step_id="user", menu_options=["zone", "map", "place", "identifier"]
         )
 
     # Find the station by its ID
@@ -193,21 +208,47 @@ class OsservaprezziConfigFlow(ConfigFlow, domain=DOMAIN):
             description_placeholders={"max_radius": str(MAX_RADIUS * 1000)},
         )
 
+    # Search the stations of a municipality or province
+    async def async_step_place(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            error = await self._async_search_place(
+                user_input[CONF_PLACE], user_input.get(CONF_TEXT)
+            )
+            if error is None:
+                return await self.async_step_station()
+            errors["base"] = error
+        schema = vol.Schema(
+            {
+                vol.Required(CONF_PLACE): selector.TextSelector(),
+                vol.Optional(CONF_TEXT): selector.TextSelector(),
+            }
+        )
+        return self.async_show_form(
+            step_id="place",
+            data_schema=self.add_suggested_values_to_schema(schema, user_input),
+            errors=errors,
+            description_placeholders={"max_results": str(MAX_RESULTS)},
+        )
+
     # Choose one of the stations found
     async def async_step_station(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         errors: dict[str, str] = {}
         if user_input is not None:
-            found = self._results[user_input[CONF_STATION_ID]]
-            error = await self._async_select(found.id)
+            key = user_input[CONF_STATION_ID]
+            found = self._results[key]
+            error = await self._async_select(int(key))
             if error is None:
                 self._location = found.location
                 return await self.async_step_confirm()
             errors["base"] = error
         options = [
-            selector.SelectOptionDict(value=key, label=station_label(station))
-            for key, station in self._results.items()
+            selector.SelectOptionDict(value=key, label=found.label)
+            for key, found in self._results.items()
         ]
         return self.async_show_form(
             step_id="station",
@@ -221,7 +262,10 @@ class OsservaprezziConfigFlow(ConfigFlow, domain=DOMAIN):
                 }
             ),
             errors=errors,
-            description_placeholders={"count": str(len(options))},
+            description_placeholders={
+                "count": str(len(options)),
+                "total": str(max(self._found, len(options))),
+            },
         )
 
     # Confirm the station and choose its name
@@ -261,6 +305,10 @@ class OsservaprezziConfigFlow(ConfigFlow, domain=DOMAIN):
     async def _async_search(
         self, location: GPSCoordinates, radius: float, fuel_type: str | None
     ) -> str | None:
+        if radius > API_MAX_RADIUS:
+            if fuel_type:
+                return "fuel_radius"
+            return await self._async_search_registry(location, radius)
         try:
             stations = await self._client.get_stations(
                 location, radius=ceil(radius), fuel_type=fuel_type
@@ -270,11 +318,58 @@ class OsservaprezziConfigFlow(ConfigFlow, domain=DOMAIN):
         configured = self._async_current_ids()
         stations.sort(key=lambda s: float("inf") if s.distance is None else s.distance)
         self._results = {
-            str(station.id): station
+            str(station.id): SearchResult(station_label(station), station.location)
             for station in stations
             if str(station.id) not in configured
             and (station.distance is None or station.distance <= radius)
         }
+        self._found = len(self._results)
+        return None if self._results else "no_stations"
+
+    # Search the registry around a point, keeping the closest stations
+    async def _async_search_registry(
+        self, location: GPSCoordinates, radius: float
+    ) -> str | None:
+        try:
+            registry = await registry_cache(self.hass).async_get()
+        except OsservaprezziError:
+            return "cannot_connect"
+        configured = self._async_current_ids()
+        found = sorted(
+            (
+                (distance(location, station.location), station)
+                for station in registry.stations
+                if station.location is not None and str(station.id) not in configured
+            ),
+            key=lambda item: item[0],
+        )
+        self._results = {
+            str(station.id): SearchResult(registry_label(station, km), station.location)
+            for km, station in found[:MAX_RESULTS]
+            if km <= radius
+        }
+        self._found = sum(1 for km, _ in found if km <= radius)
+        return None if self._results else "no_stations"
+
+    # Search the registry by municipality or province
+    async def _async_search_place(self, place: str, text: str | None) -> str | None:
+        try:
+            registry = await registry_cache(self.hass).async_get()
+        except OsservaprezziError:
+            return "cannot_connect"
+        configured = self._async_current_ids()
+        stations = [
+            station
+            for station in find_by_place(registry.stations, place, text)
+            if str(station.id) not in configured
+        ]
+        if len(stations) > MAX_RESULTS:
+            return "too_many_results"
+        self._results = {
+            str(station.id): SearchResult(registry_label(station), station.location)
+            for station in stations
+        }
+        self._found = len(self._results)
         return None if self._results else "no_stations"
 
     # Return the optional fuel filter, or no field when the fuels are unavailable

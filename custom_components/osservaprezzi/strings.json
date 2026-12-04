@@ -7,6 +7,7 @@
                 "menu_options": {
                     "zone": "Search near a zone",
                     "map": "Search on the map",
+                    "place": "Search by municipality or province",
                     "identifier": "Enter the station ID"
                 }
             },
@@ -25,19 +26,37 @@
                     "zone": "Zone",
                     "radius": "Radius",
                     "fuel_type": "Fuel"
+                },
+                "data_description": {
+                    "fuel_type": "Only for a radius up to 10 km."
                 }
             },
             "map": {
                 "title": "Search on the map",
-                "description": "Choose a point and the search radius (up to {max_radius} metres). From Home Assistant 2026.12 you can also search for an address.",
+                "description": "Choose a point and the search radius (up to {max_radius} metres). Beyond 10 km the stations come from the official registry: prices are not shown and the fuel cannot be chosen. From Home Assistant 2026.12 you can also search for an address.",
                 "data": {
                     "location": "Location",
                     "fuel_type": "Fuel"
+                },
+                "data_description": {
+                    "fuel_type": "Only for a radius up to 10 km."
+                }
+            },
+            "place": {
+                "title": "Search by municipality or province",
+                "description": "The stations come from the official registry of the Ministry. At most {max_results} stations can be listed: if there are more, add a word of the address or of the name.",
+                "data": {
+                    "place": "Municipality or province",
+                    "text": "Address or name (optional)"
+                },
+                "data_description": {
+                    "place": "For example Milano, or the province code MI.",
+                    "text": "Only the stations whose address, name or brand contain these words."
                 }
             },
             "station": {
                 "title": "Choose the station",
-                "description": "Stations found: {count}. They are sorted by distance; the ones already added are hidden.",
+                "description": "Stations shown: {count} of {total} found. The ones already added are hidden.",
                 "data": {
                     "station_id": "Station"
                 }
@@ -53,9 +72,11 @@
         "error": {
             "cannot_connect": "Unable to reach the Osservaprezzi service.",
             "station_not_found": "Station not found.",
-            "no_stations": "No new stations found: try a larger radius or another fuel.",
+            "no_stations": "No new stations found: try a larger radius, another fuel or another place.",
             "zone_not_found": "Zone not found.",
-            "invalid_radius": "The radius must be greater than zero and no more than 10 km."
+            "invalid_radius": "The radius must be greater than zero and no more than 50 km.",
+            "fuel_radius": "The fuel can only be chosen for a radius up to 10 km.",
+            "too_many_results": "Too many stations: add a word of the address or of the name."
         },
         "abort": {
             "already_configured": "The station has already been added."
