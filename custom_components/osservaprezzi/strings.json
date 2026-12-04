@@ -176,6 +176,47 @@
         },
         "refresh_failed": {
             "message": "The update failed: the Osservaprezzi service did not respond."
+        },
+        "fuel_not_found": {
+            "message": "None of your stations has a recent price for {fuel}."
+        },
+        "device_not_found": {
+            "message": "{device_id} is not a station of this integration."
+        }
+    },
+    "services": {
+        "compare_stations": {
+            "name": "Compare stations",
+            "description": "Sorts your stations by the price of a fuel, the lowest first. Prices older than 7 days are left out.",
+            "fields": {
+                "fuel": {
+                    "name": "Fuel",
+                    "description": "The name of the fuel, as the station shows it, such as Benzina or Gasolio."
+                },
+                "mode": {
+                    "name": "Service",
+                    "description": "Self-service, served, or both."
+                }
+            }
+        },
+        "refresh_prices": {
+            "name": "Refresh prices",
+            "description": "Downloads the prices of the chosen stations now, or of all of them.",
+            "fields": {
+                "device_id": {
+                    "name": "Stations",
+                    "description": "The stations to update; leave empty for all of them."
+                }
+            }
+        }
+    },
+    "selector": {
+        "mode": {
+            "options": {
+                "any": "Both",
+                "self": "Self-service",
+                "served": "Served"
+            }
         }
     }
 }

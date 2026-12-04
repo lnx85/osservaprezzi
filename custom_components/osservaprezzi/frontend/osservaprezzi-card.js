@@ -1,7 +1,7 @@
 const DOMAIN = 'osservaprezzi';
 const CARD = 'osservaprezzi-card';
 const EDITOR = 'osservaprezzi-card-editor';
-const DEFAULTS = {show_logo: true, show_name: true, show_address: true, show_status: true, show_trend: true};
+const DEFAULTS = {show_logo: true, show_name: true, show_address: true, show_status: true, show_trend: true, show_rank: true};
 const FUEL_KEYS = new Set(['fuel_price_self', 'fuel_price_served']);
 
 const TEXTS = {
@@ -20,6 +20,9 @@ const TEXTS = {
     up: 'Price up',
     down: 'Price down',
     stale: 'Price older than 7 days',
+    show_rank: 'Show the position among your stations',
+    rank: 'Position among your stations',
+    cheapest: 'Cheapest of your stations',
     missing: 'Choose a station in the card options',
     not_found: 'Station not found',
     no_fuels: 'No fuel available',
@@ -42,6 +45,9 @@ const TEXTS = {
     up: 'Prezzo salito',
     down: 'Prezzo sceso',
     stale: 'Prezzo più vecchio di 7 giorni',
+    show_rank: 'Mostra la posizione tra le tue stazioni',
+    rank: 'Posizione tra le tue stazioni',
+    cheapest: 'La più economica tra le tue stazioni',
     missing: 'Scegli una stazione nelle opzioni della card',
     not_found: 'Stazione non trovata',
     no_fuels: 'Nessun carburante disponibile',
@@ -190,6 +196,17 @@ class OsservaprezziCard extends HTMLElement {
     return trend;
   }
 
+  // Return the position of a price among the stations
+  _rank(id) {
+    const state = this._hass.states[id];
+    const {rank, stations_compared: count} = state?.attributes || {};
+    if (!this._config.show_rank || !hasValue(state) || !rank || !count) {
+      return {};
+    }
+    const description = translate(this._hass, rank === 1 ? 'cheapest' : 'rank');
+    return {rank: `${rank}/${count}`, rankTitle: `${description}: ${rank}/${count}`, best: rank === 1};
+  }
+
   // Create an icon with a description
   _icon(className, icon, description) {
     const element = this._element('ha-icon', className);
@@ -224,7 +241,7 @@ class OsservaprezziCard extends HTMLElement {
       address: this._config.show_address && hasValue(addressState) ? addressState.state : undefined,
       addressId: address,
       ...this._status(open, change),
-      fuels: this._fuelIds().map((id) => ({id, label: this._fuelLabel(id), price: this._price(id), ...this._trend(id)})),
+      fuels: this._fuelIds().map((id) => ({id, label: this._fuelLabel(id), price: this._price(id), ...this._trend(id), ...this._rank(id)})),
       empty: translate(this._hass, 'no_fuels'),
     };
   }
@@ -314,6 +331,12 @@ class OsservaprezziCard extends HTMLElement {
       if (fuel.direction) {
         value.append(this._icon(fuel.direction, `mdi:arrow-${fuel.direction}`, fuel.change));
       }
+      if (fuel.rank) {
+        const rank = this._element('span', fuel.best ? 'rank best' : 'rank', fuel.rank);
+        rank.title = fuel.rankTitle;
+        rank.setAttribute('aria-label', fuel.rankTitle);
+        value.append(rank);
+      }
       value.append(this._element('span', 'price', fuel.price));
       row.append(this._element('span', 'label', fuel.label), value);
       this._clickable(row, fuel.id);
@@ -391,6 +414,18 @@ const STYLE = `
   }
   .stale {
     color: var(--warning-color);
+  }
+  .rank {
+    border: 1px solid var(--divider-color);
+    font-variant-numeric: tabular-nums;
+    color: var(--secondary-text-color);
+    border-radius: 8px;
+    font-size: 12px;
+    padding: 0 6px;
+  }
+  .rank.best {
+    border-color: var(--success-color);
+    color: var(--success-color);
   }
   .price {
     font-variant-numeric: tabular-nums;

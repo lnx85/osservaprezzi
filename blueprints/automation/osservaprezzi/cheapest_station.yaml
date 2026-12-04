@@ -1,0 +1,55 @@
+blueprint:
+  name: Cheapest fuel station
+  description: >-
+    Every day at the chosen time, finds which of your stations
+    (Distributori Carburanti Italia) sells a fuel at the lowest price and runs
+    your actions. In the actions you can use the variables station, price,
+    average_price and comparison (all the stations, the cheapest first).
+  domain: automation
+  source_url: https://github.com/lnx85/osservaprezzi/blob/main/blueprints/automation/osservaprezzi/cheapest_station.yaml
+  input:
+    fuel:
+      name: Fuel
+      description: The name of the fuel, such as Benzina or Gasolio.
+      selector:
+        text:
+    mode:
+      name: Service
+      default: any
+      selector:
+        select:
+          options:
+            - label: Self-service or served
+              value: any
+            - label: Self-service
+              value: self
+            - label: Served
+              value: served
+    time:
+      name: Time
+      default: "08:00:00"
+      selector:
+        time:
+    actions:
+      name: Actions
+      description: What to do, such as sending a notification.
+      selector:
+        action:
+
+mode: single
+
+triggers:
+  - trigger: time
+    at: !input time
+
+actions:
+  - action: osservaprezzi.compare_stations
+    data:
+      fuel: !input fuel
+      mode: !input mode
+    response_variable: comparison
+  - variables:
+      station: "{{ comparison.stations[0].station }}"
+      price: "{{ comparison.stations[0].price }}"
+      average_price: "{{ comparison.average_price }}"
+  - sequence: !input actions

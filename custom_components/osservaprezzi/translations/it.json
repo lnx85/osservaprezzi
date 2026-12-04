@@ -176,6 +176,47 @@
         },
         "refresh_failed": {
             "message": "Aggiornamento non riuscito: il servizio Osservaprezzi non ha risposto."
+        },
+        "fuel_not_found": {
+            "message": "Nessuna delle tue stazioni ha un prezzo recente per {fuel}."
+        },
+        "device_not_found": {
+            "message": "{device_id} non è una stazione di questa integrazione."
+        }
+    },
+    "services": {
+        "compare_stations": {
+            "name": "Confronta stazioni",
+            "description": "Ordina le tue stazioni per prezzo di un carburante, dal più basso. I prezzi più vecchi di 7 giorni non vengono considerati.",
+            "fields": {
+                "fuel": {
+                    "name": "Carburante",
+                    "description": "Il nome del carburante come lo mostra la stazione, per esempio Benzina o Gasolio."
+                },
+                "mode": {
+                    "name": "Servizio",
+                    "description": "Self, servito o entrambi."
+                }
+            }
+        },
+        "refresh_prices": {
+            "name": "Aggiorna prezzi",
+            "description": "Scarica subito i prezzi delle stazioni scelte, oppure di tutte.",
+            "fields": {
+                "device_id": {
+                    "name": "Stazioni",
+                    "description": "Le stazioni da aggiornare; lascia vuoto per aggiornarle tutte."
+                }
+            }
+        }
+    },
+    "selector": {
+        "mode": {
+            "options": {
+                "any": "Entrambi",
+                "self": "Self",
+                "served": "Servito"
+            }
         }
     }
 }
