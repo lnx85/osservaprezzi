@@ -46,7 +46,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
     hass.services.async_register(
         DOMAIN,
         SERVICE_COMPARE,
-        _async_compare,
+        _compare,
         schema=COMPARE_SCHEMA,
         supports_response=SupportsResponse.ONLY,
     )
@@ -56,7 +56,8 @@ def async_setup_services(hass: HomeAssistant) -> None:
 
 
 # Return the stations sorted by the price of a fuel
-async def _async_compare(call: ServiceCall) -> ServiceResponse:
+@callback
+def _compare(call: ServiceCall) -> ServiceResponse:
     name = normalize_fuel(call.data[ATTR_FUEL])
     mode = call.data[ATTR_MODE]
 
