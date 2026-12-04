@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from math import ceil
+import re
 from typing import Any
 
 from homeassistant.config_entries import (
@@ -39,6 +40,7 @@ from .const import (
     CONF_STATION_ID,
     CONF_TEXT,
     CONF_TRACKED_FUELS,
+    CONF_UPDATE_TIMES,
     DEFAULT_RADIUS,
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
@@ -72,6 +74,19 @@ def station_label(station: Station) -> str:
     if prices:
         label += " · " + ", ".join(f"{n} {p:.3f}" for n, p in prices.items())
     return label
+
+
+# Return the update times as sorted HH:MM values, or None if one is invalid
+def parse_update_times(values: list[str]) -> list[str] | None:
+    times: set[str] = set()
+    for value in values:
+        if not value.strip():
+            continue
+        match = re.fullmatch(r"(\d{1,2})[:.](\d{2})(?::00)?", value.strip())
+        if match is None or int(match[1]) > 23 or int(match[2]) > 59:
+            return None
+        times.add(f"{int(match[1]):02d}:{match[2]}")
+    return sorted(times)
 
 
 class OsservaprezziConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -398,13 +413,18 @@ class OsservaprezziOptionsFlow(OptionsFlowWithReload):
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        errors: dict[str, str] = {}
         if user_input is not None:
-            return self.async_create_entry(
-                data={
-                    CONF_SCAN_INTERVAL: int(user_input[CONF_SCAN_INTERVAL]),
-                    CONF_TRACKED_FUELS: user_input.get(CONF_TRACKED_FUELS, []),
-                }
-            )
+            times = parse_update_times(user_input.get(CONF_UPDATE_TIMES, []))
+            if times is not None:
+                return self.async_create_entry(
+                    data={
+                        CONF_SCAN_INTERVAL: int(user_input[CONF_SCAN_INTERVAL]),
+                        CONF_TRACKED_FUELS: user_input.get(CONF_TRACKED_FUELS, []),
+                        CONF_UPDATE_TIMES: times,
+                    }
+                )
+            errors[CONF_UPDATE_TIMES] = "invalid_time"
         options = self.config_entry.options
         tracked = options.get(CONF_TRACKED_FUELS, [])
         schema: dict[vol.Marker, Any] = {
@@ -427,8 +447,17 @@ class OsservaprezziOptionsFlow(OptionsFlowWithReload):
                     mode=selector.SelectSelectorMode.DROPDOWN,
                 )
             ),
+            vol.Optional(
+                CONF_UPDATE_TIMES, default=options.get(CONF_UPDATE_TIMES, [])
+            ): selector.TextSelector(selector.TextSelectorConfig(multiple=True)),
         }
-        return self.async_show_form(step_id="init", data_schema=vol.Schema(schema))
+        return self.async_show_form(
+            step_id="init",
+            data_schema=self.add_suggested_values_to_schema(
+                vol.Schema(schema), user_input
+            ),
+            errors=errors,
+        )
 
     # Return the fuels of the station, plus the chosen ones it no longer sells
     def _fuel_options(self, tracked: list[str]) -> list[selector.SelectOptionDict]:

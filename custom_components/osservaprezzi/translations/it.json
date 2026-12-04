@@ -88,12 +88,18 @@
                 "title": "Opzioni",
                 "data": {
                     "scan_interval": "Intervallo di aggiornamento",
-                    "tracked_fuels": "Carburanti da seguire"
+                    "tracked_fuels": "Carburanti da seguire",
+                    "update_times": "Orari di aggiornamento"
                 },
                 "data_description": {
-                    "tracked_fuels": "Se non ne scegli nessuno, vengono seguiti tutti. I sensori dei carburanti esclusi vengono rimossi."
+                    "tracked_fuels": "Se non ne scegli nessuno, vengono seguiti tutti. I sensori dei carburanti esclusi vengono rimossi.",
+                    "update_times": "Orari come 08:30, nel fuso orario di Home Assistant. Se ne inserisci, i prezzi vengono aggiornati solo a questi orari e l'intervallo non viene usato.",
+                    "scan_interval": "Usato se non scegli orari di aggiornamento."
                 }
             }
+        },
+        "error": {
+            "invalid_time": "Scrivi gli orari come HH:MM, per esempio 08:30."
         }
     },
     "entity": {
@@ -216,6 +222,19 @@
                 "any": "Entrambi",
                 "self": "Self",
                 "served": "Servito"
+            }
+        }
+    },
+    "issues": {
+        "station_gone": {
+            "title": "Stazione {station} non più trovata",
+            "fix_flow": {
+                "step": {
+                    "confirm": {
+                        "title": "Rimuovi la stazione {station}",
+                        "description": "Il servizio non trova più la stazione {station} (ID {station_id}). Conferma per rimuoverla, con le sue entità e lo storico dei prezzi. Se torna, potrai aggiungerla di nuovo."
+                    }
+                }
             }
         }
     }

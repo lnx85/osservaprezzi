@@ -61,6 +61,7 @@ Before saving you can change the name of the station. Repeat these steps for eac
 | Option | Meaning | Default |
 |---|---|---|
 | Update interval | Minutes between two updates, from 15 to 1440 | 60 |
+| Update times | Times such as 08:30, in the time zone of Home Assistant: if you enter any, the prices are updated only then and the interval is ignored | none |
 | Fuels to track | Fuels that get a sensor; the sensors of the others are removed | all |
 
 ## Entities
@@ -109,6 +110,11 @@ When two or more of your stations sell the same fuel, with the same service, its
 | `lowest_price` | The lowest price |
 | `lowest_station` | The station with the lowest price |
 | `average_price` | The average price |
+
+## Problems and diagnostics
+
+- If the service no longer finds a station for more than a day, a repair appears in Settings / Repairs: you can remove the station from there. It goes away by itself if the station comes back.
+- The diagnostics of a station (in its menu, "Download diagnostics") hide the coordinates and the name you gave the station.
 
 ## Actions
 
