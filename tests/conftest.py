@@ -16,6 +16,8 @@ from osservaprezzi.models import (
     GPSCoordinates,
     Marker,
     OpeningHours,
+    Registry,
+    RegistryStation,
     Station,
 )
 
@@ -71,6 +73,43 @@ def make_station(**changes) -> Station:
     return Station(**{**data, **changes})
 
 
+# Create a station of the registry
+def make_registry_station(station_id: int, municipality: str, **changes):
+    data = {
+        "id": station_id,
+        "operator": "Octan",
+        "brand": "Agip Eni",
+        "type": "Stradale",
+        "name": f"Stazione {station_id}",
+        "address": f"VIA ROMA {station_id}",
+        "municipality": municipality,
+        "province": "MI",
+        "location": GPSCoordinates(45.0 + station_id / 100, 9.0),
+    }
+    return RegistryStation(**{**data, **changes})
+
+
+# Create the registry: station 2 is 2.2 km away, 11045 is far, 4 has no position
+def make_registry() -> Registry:
+    return Registry(
+        stations=[
+            make_registry_station(
+                11045, "MILANO", location=GPSCoordinates(45.48, 9.16)
+            ),
+            make_registry_station(2, "MILANO"),
+            make_registry_station(
+                3,
+                "SANT'ANGELO LODIGIANO",
+                province="LO",
+                location=GPSCoordinates(41.9, 12.5),
+            ),
+            make_registry_station(4, "MILANO", location=None, address="CORSO COMO 1"),
+        ],
+        extraction_date=None,
+        etag="v1",
+    )
+
+
 # Load the integration from this repository
 @pytest.fixture(autouse=True)
 def enable_integration(enable_custom_integrations: None) -> None:
@@ -91,7 +130,8 @@ def client() -> Generator[AsyncMock]:
     ]
     mock.get_fuels.return_value = [Fuel("1-x", 0, "Benzina", 0, False, None, None)]
     mock.get_brands.return_value = [Brand(1, "Agip Eni", [Marker("logo", "png", PNG)])]
-    names = ("get_station", "get_stations", "get_fuels", "get_brands")
+    mock.get_registry.return_value = make_registry()
+    names = ("get_station", "get_stations", "get_fuels", "get_brands", "get_registry")
     patches = [patch(path + name, getattr(mock, name)) for name in names]
     for item in patches:
         item.start()

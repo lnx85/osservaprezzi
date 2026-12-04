@@ -1,1 +1,1 @@
-osservaprezzi==0.1.8
+osservaprezzi==0.1.9

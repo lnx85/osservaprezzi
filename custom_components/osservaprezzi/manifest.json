@@ -9,6 +9,6 @@
     "integration_type": "service",
     "iot_class": "cloud_polling",
     "issue_tracker": "https://github.com/lnx85/osservaprezzi/issues",
-    "requirements": ["osservaprezzi==0.1.8"],
-    "version": "0.5.0"
+    "requirements": ["osservaprezzi==0.1.9"],
+    "version": "0.6.0"
 }

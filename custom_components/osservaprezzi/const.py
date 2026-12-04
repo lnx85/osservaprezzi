@@ -16,11 +16,19 @@ PLATFORMS = [
 TIME_ZONE = "Europe/Rome"
 
 CONF_FUEL_TYPE = "fuel_type"
+CONF_LOCATION_CHECKED = "location_checked"
+CONF_PLACE = "place"
+CONF_TEXT = "text"
 CONF_STATION_ID = "station_id"
 CONF_TRACKED_FUELS = "tracked_fuels"
 
 DEFAULT_RADIUS = 5
-MAX_RADIUS = 10
+MAX_RADIUS = 50
+# The zone search of the API stops near 10 km; beyond it the registry is used
+API_MAX_RADIUS = 10
+MAX_RESULTS = 300
+# How long to wait before looking again for the position of a station
+LOCATION_RETRY = timedelta(days=30)
 
 DEFAULT_SCAN_INTERVAL = 60
 MIN_SCAN_INTERVAL = 15

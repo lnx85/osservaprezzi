@@ -7,6 +7,7 @@
                 "menu_options": {
                     "zone": "Cerca vicino a una zona",
                     "map": "Cerca sulla mappa",
+                    "place": "Cerca per comune o provincia",
                     "identifier": "Inserisci l'ID della stazione"
                 }
             },
@@ -25,19 +26,37 @@
                     "zone": "Zona",
                     "radius": "Raggio",
                     "fuel_type": "Carburante"
+                },
+                "data_description": {
+                    "fuel_type": "Solo con un raggio fino a 10 km."
                 }
             },
             "map": {
                 "title": "Cerca sulla mappa",
-                "description": "Scegli un punto e il raggio della ricerca (massimo {max_radius} metri). Da Home Assistant 2026.12 puoi anche cercare un indirizzo.",
+                "description": "Scegli un punto e il raggio della ricerca (massimo {max_radius} metri). Oltre 10 km le stazioni vengono dall'anagrafe ufficiale: i prezzi non compaiono e non si può scegliere il carburante. Da Home Assistant 2026.12 puoi anche cercare un indirizzo.",
                 "data": {
                     "location": "Posizione",
                     "fuel_type": "Carburante"
+                },
+                "data_description": {
+                    "fuel_type": "Solo con un raggio fino a 10 km."
+                }
+            },
+            "place": {
+                "title": "Cerca per comune o provincia",
+                "description": "Le stazioni vengono dall'anagrafe ufficiale del Ministero. Si possono elencare al massimo {max_results} stazioni: se sono di più, aggiungi una parola dell'indirizzo o del nome.",
+                "data": {
+                    "place": "Comune o provincia",
+                    "text": "Indirizzo o nome (facoltativo)"
+                },
+                "data_description": {
+                    "place": "Per esempio Milano, oppure la sigla della provincia MI.",
+                    "text": "Solo le stazioni con queste parole nell'indirizzo, nel nome o nel marchio."
                 }
             },
             "station": {
                 "title": "Scegli la stazione",
-                "description": "Stazioni trovate: {count}. Sono in ordine di distanza; quelle già aggiunte non compaiono.",
+                "description": "Stazioni mostrate: {count} su {total} trovate. Quelle già aggiunte non compaiono.",
                 "data": {
                     "station_id": "Stazione"
                 }
@@ -53,9 +72,11 @@
         "error": {
             "cannot_connect": "Impossibile contattare il servizio Osservaprezzi.",
             "station_not_found": "Stazione non trovata.",
-            "no_stations": "Nessuna stazione nuova trovata: prova con un raggio maggiore o un altro carburante.",
+            "no_stations": "Nessuna stazione nuova trovata: prova con un raggio maggiore, un altro carburante o un altro luogo.",
             "zone_not_found": "Zona non trovata.",
-            "invalid_radius": "Il raggio deve essere maggiore di zero e non superare 10 km."
+            "invalid_radius": "Il raggio deve essere maggiore di zero e non superare 50 km.",
+            "fuel_radius": "Il carburante si può scegliere solo con un raggio fino a 10 km.",
+            "too_many_results": "Troppe stazioni: aggiungi una parola dell'indirizzo o del nome."
         },
         "abort": {
             "already_configured": "La stazione è già stata aggiunta."

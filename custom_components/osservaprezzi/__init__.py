@@ -2,20 +2,36 @@
 
 from __future__ import annotations
 
+import logging
 from pathlib import Path
 
 from homeassistant.components.frontend import add_extra_js_url
 from homeassistant.components.http import StaticPathConfig
+from homeassistant.const import CONF_LATITUDE, CONF_LONGITUDE
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.loader import async_get_integration
+from homeassistant.util import dt as dt_util
 
-from .const import CARD_FILENAME, CARD_URL, CONF_TRACKED_FUELS, DOMAIN, PLATFORMS
+from osservaprezzi.exceptions import OsservaprezziError
+
+from .const import (
+    CARD_FILENAME,
+    CARD_URL,
+    CONF_LOCATION_CHECKED,
+    CONF_TRACKED_FUELS,
+    DOMAIN,
+    LOCATION_RETRY,
+    PLATFORMS,
+)
 from .coordinator import OsservaprezziConfigEntry, OsservaprezziCoordinator
 from .logos import DATA_LOGOS, LogoCache
+from .registry import registry_cache
 from .storage import station_store
+
+_LOGGER = logging.getLogger(__name__)
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
@@ -41,7 +57,39 @@ async def async_setup_entry(
     entry.runtime_data = coordinator
     remove_untracked_fuels(hass, entry)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    if needs_location(entry):
+        entry.async_create_background_task(
+            hass, async_find_location(hass, entry), f"{DOMAIN} location"
+        )
     return True
+
+
+# Tell whether to look for the position of a station added by its ID
+def needs_location(entry: OsservaprezziConfigEntry) -> bool:
+    if CONF_LATITUDE in entry.data:
+        return False
+    checked = dt_util.parse_datetime(entry.data.get(CONF_LOCATION_CHECKED, ""))
+    return checked is None or dt_util.utcnow() - checked > LOCATION_RETRY
+
+
+# Save the position of the station from the official registry
+async def async_find_location(
+    hass: HomeAssistant, entry: OsservaprezziConfigEntry
+) -> None:
+    try:
+        registry = await registry_cache(hass).async_get()
+    except OsservaprezziError as err:
+        _LOGGER.debug("Unable to read the stations registry: %r", err)
+        return
+    station_id = entry.runtime_data.station_id
+    found = next((s for s in registry.stations if s.id == station_id), None)
+    data = {**entry.data, CONF_LOCATION_CHECKED: dt_util.utcnow().isoformat()}
+    if found is not None and found.location is not None:
+        data.pop(CONF_LOCATION_CHECKED)
+        data[CONF_LATITUDE] = found.location.latitude
+        data[CONF_LONGITUDE] = found.location.longitude
+    hass.config_entries.async_update_entry(entry, data=data)
+    entry.runtime_data.async_update_listeners()
 
 
 # Remove the sensors of the fuels that are no longer tracked

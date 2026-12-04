@@ -6,8 +6,11 @@ from homeassistant.data_entry_flow import FlowResultType
 import pytest
 
 from custom_components.osservaprezzi.const import DOMAIN
+from custom_components.osservaprezzi.registry import DATA_REGISTRY
 from osservaprezzi.exceptions import ApiError, ApiTimeoutError
 from osservaprezzi.models import GPSCoordinates
+
+from .conftest import make_station
 
 
 # Open a menu item
@@ -138,7 +141,7 @@ async def test_map(hass, client):
     assert result["data"] == {"station_id": 11045, "latitude": 45.0, "longitude": 9.0}
 
 
-@pytest.mark.parametrize("radius", [0, -1, 10001, None])
+@pytest.mark.parametrize("radius", [0, -1, 50001, None])
 async def test_map_invalid_radius(hass, client, radius):
     result = await start(hass, "map")
     location = {"latitude": 45.5, "longitude": 9.1}
@@ -155,4 +158,90 @@ async def test_map_errors(hass, client):
     result = await start(hass, "map")
     location = {"latitude": 45.5, "longitude": 9.1, "radius": 10000}
     result = await submit(hass, result, {"location": location})
+    assert result["errors"] == {"base": "cannot_connect"}
+
+
+async def test_large_radius(hass, client, entry):
+    entry.add_to_hass(hass)
+    hass.states.async_set("zone.home", "0", {"latitude": 45.0, "longitude": 9.0})
+    result = await start(hass, "zone")
+    result = await submit(
+        hass, result, {"zone": "zone.home", "radius": 20, "fuel_type": "1-x"}
+    )
+    assert result["errors"] == {"base": "fuel_radius"}
+    result = await submit(hass, result, {"zone": "zone.home", "radius": 20})
+    client.get_stations.assert_not_called()
+    options = result["data_schema"].schema["station_id"].config["options"]
+    # 11045 is configured, 3 is too far, 4 has no position
+    assert [option["value"] for option in options] == ["2"]
+    assert (
+        options[0]["label"] == "Agip Eni Stazione 2 · VIA ROMA 2, MILANO (MI) · 2.2 km"
+    )
+    assert result["description_placeholders"] == {"count": "1", "total": "1"}
+    client.get_station.return_value = make_station(id=2)
+    result = await submit(hass, result, {"station_id": "2"})
+    result = await submit(hass, result, {"name": "Eni"})
+    assert result["data"] == {"station_id": 2, "latitude": 45.02, "longitude": 9.0}
+
+
+async def test_large_radius_errors(hass, client):
+    client.get_registry.side_effect = ApiError
+    result = await start(hass, "map")
+    location = {"latitude": 45.5, "longitude": 9.1, "radius": 50000}
+    result = await submit(hass, result, {"location": location})
+    assert result["errors"] == {"base": "cannot_connect"}
+    client.get_registry.side_effect = None
+    location = {"latitude": 40.0, "longitude": 15.0, "radius": 30000}
+    result = await submit(hass, result, {"location": location})
+    assert result["errors"] == {"base": "no_stations"}
+
+
+async def test_place(hass, client, entry):
+    entry.add_to_hass(hass)
+    result = await start(hass, "place")
+    result = await submit(hass, result, {"place": "milano"})
+    options = result["data_schema"].schema["station_id"].config["options"]
+    assert [option["label"] for option in options] == [
+        "Agip Eni Stazione 4 · CORSO COMO 1, MILANO (MI)",
+        "Agip Eni Stazione 2 · VIA ROMA 2, MILANO (MI)",
+    ]
+    client.get_station.return_value = make_station(id=4)
+    result = await submit(hass, result, {"station_id": "4"})
+    result = await submit(hass, result, {"name": "Eni"})
+    assert result["data"] == {"station_id": 4}
+
+
+@pytest.mark.parametrize(
+    ("place", "text", "values"),
+    [
+        ("LO", None, ["3"]),
+        ("santangelo", None, ["3"]),
+        ("Sant'Angelo", None, ["3"]),
+        ("Milano", "como", ["4"]),
+        ("Milano", "eni", ["4", "11045", "2"]),
+    ],
+)
+async def test_place_search(hass, client, place, text, values):
+    result = await start(hass, "place")
+    data = {"place": place} if text is None else {"place": place, "text": text}
+    result = await submit(hass, result, data)
+    options = result["data_schema"].schema["station_id"].config["options"]
+    assert [option["value"] for option in options] == values
+
+
+async def test_place_errors(hass, client, monkeypatch):
+    result = await start(hass, "place")
+    result = await submit(hass, result, {"place": "Torino"})
+    assert result["errors"] == {"base": "no_stations"}
+    monkeypatch.setattr("custom_components.osservaprezzi.config_flow.MAX_RESULTS", 1)
+    hass.states.async_set("zone.home", "0", {"latitude": 45.3, "longitude": 9.0})
+    result = await start(hass, "zone")
+    result = await submit(hass, result, {"zone": "zone.home", "radius": 50})
+    assert result["description_placeholders"] == {"count": "1", "total": "2"}
+    result = await start(hass, "place")
+    result = await submit(hass, result, {"place": "MI"})
+    assert result["errors"] == {"base": "too_many_results"}
+    client.get_registry.side_effect = ApiError
+    hass.data.pop(DATA_REGISTRY)
+    result = await submit(hass, result, {"place": "MI"})
     assert result["errors"] == {"base": "cannot_connect"}
